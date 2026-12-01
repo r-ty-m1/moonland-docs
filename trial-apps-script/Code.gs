@@ -94,14 +94,23 @@ function tooMany(vid) {
 }
 
 // ---------- 試算表操作 ----------
+// 打開（或重新整理）試算表時，順便把每個梯次的狀態更新成現在的時間（2026-12-01 使用者回報：時間到了狀態還停在「還沒開始」）
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('體驗帳號')
     .addItem('新增梯次', 'newBatch')
     .addItem('整理這個分頁的帳號', 'tidyCurrent')
+    .addItem('更新所有梯次的狀態', 'refreshStatuses')
     .addSeparator()
     .addItem('現在清除已結束的梯次', 'cleanupNow')
-    .addItem('開啟每天自動清除（只要做一次）', 'installCleanup')
+    .addItem('開啟自動清除與狀態更新（只要做一次）', 'installCleanup')
     .addToUi();
+  try { refreshStatuses(); } catch (e) { console.error(e); }
+}
+
+// 第 7 列的狀態只在改動試算表時更新，時間到了不會自己變：
+// 打開試算表時、每小時（installCleanup 設定的自動執行）各更新一次
+function refreshStatuses() {
+  batches().forEach(function (sh) { updateStatus(sh); });
 }
 
 function newBatch() {
@@ -307,13 +316,17 @@ function cleanupNow() {
   SpreadsheetApp.getActiveSpreadsheet().toast(removed.length ? '已刪除 ' + removed.length + ' 個已結束的梯次，摘要記在「紀錄」分頁。' : '沒有已結束的梯次。', '清除', 6);
 }
 
-// 設定每天自動清除。只要做一次（第一次會跳出 Google 授權視窗，之後不會再跳）
+// 設定自動執行：每天凌晨 1 點左右刪除已結束的梯次、每小時更新各梯次的狀態。
+// 只要做一次（第一次會跳出 Google 授權視窗，之後不會再跳）；重做也沒關係，舊的設定會先刪掉
 function installCleanup() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'cleanupExpired') ScriptApp.deleteTrigger(t);
+    var f = t.getHandlerFunction();
+    if (f === 'cleanupExpired' || f === 'refreshStatuses') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('cleanupExpired').timeBased().everyDays(1).atHour(1).create();
-  SpreadsheetApp.getActiveSpreadsheet().toast('已設定：每天凌晨 1 點左右自動刪除已結束的梯次。', '自動清除', 8);
+  ScriptApp.newTrigger('refreshStatuses').timeBased().everyHours(1).create();
+  refreshStatuses();
+  SpreadsheetApp.getActiveSpreadsheet().toast('已設定：每天凌晨 1 點左右自動刪除已結束的梯次；每小時自動更新各梯次的狀態。', '自動執行', 8);
 }
 
 function logSheet() {

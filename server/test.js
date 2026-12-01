@@ -135,6 +135,11 @@ assert.match(fs.readFileSync(path.join(ROOT, 'script.js'), 'utf8'), /if \(VIEWS\
   sheet.getRange(4, 2, 2, 1).setValues([[D('2000-01-01T00:00:00+08:00')], [D('2100-01-01T23:59:59+08:00')]]);
   const viaPost = post({ action: 'claim', course: 'AB12CD', vid: 'vid-b' });
   assert.equal(viaPost.account, b.account, 'doPost 要能正常領取：' + JSON.stringify(viaPost));
+  // 狀態列（第 7 列）時間到了不會自己變：打開試算表、每小時都要能整批更新（2026-12-01）
+  sheet.getRange(6, 2).setValue(false);
+  sheet.getRange(7, 2).setValue('共 3 組，已領 3 組｜還沒開始（開始時間到了才能領）');
+  gs.refreshStatuses();
+  assert.match(String(sheet.getRange(7, 2).getValue()), /｜已全部領完$/, 'refreshStatuses 要把狀態改成現在的情況');
   gs.SpreadsheetApp.getActiveSpreadsheet = () => { throw new Error('需要授權'); };
   assert.deepEqual(post({ action: 'claim', course: 'AB12CD', vid: 'vid-b' }), { error: 'server', detail: '需要授權' });
   if (oldTZ === undefined) delete process.env.TZ; else process.env.TZ = oldTZ;
