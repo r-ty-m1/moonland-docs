@@ -88,10 +88,23 @@ const api = (url, opt = {}) => fetch(url, { cache: 'no-store', ...opt, headers: 
 // 錯誤訊息帶上代碼與時間（2026-12-01 使用者要求，同事存檔失敗時才查得出原因）。
 // 我們的伺服器回的錯誤一定是 JSON；不是 JSON 表示請求沒到網站伺服器（正在部署新程式，或被網路、Proxy、瀏覽器擴充功能、Cloudflare 擋下）
 const errTime = () => new Date().toLocaleTimeString('zh-TW', { hour12: false });
+// 讀回應：是 JSON 就解析；不是（別的地方擋下回的網頁）就留下原文，錯誤訊息才看得出是誰擋的
+async function jsonOf(r) {
+  const t = await r.text().catch(() => '');
+  try { return JSON.parse(t); } catch (e) { return { __raw: t }; }
+}
 function errOf(r, j, fallback) {
   const ours = /json/.test(r.headers.get('content-type') || '');
   const why = (j && j.error) || (ours ? fallback : '請求沒有到達網站伺服器（可能剛好在更新程式，或被網路、瀏覽器擴充功能擋下）');
-  return `${why}（代碼 ${r.status}，${errTime()}）`;
+  // 不是我們的伺服器回的：附上回應者（server 標頭、Cloudflare 的 Ray ID）和網頁標題或前幾個字（2026-12-01 查同事存檔被 400／403 擋下）
+  let who = '';
+  if (!ours) {
+    const raw = String((j && j.__raw) || '');
+    const title = (raw.match(/<title[^>]*>([^<]*)<\/title>/i) || [])[1];
+    const text = (title || raw.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 80);
+    who = [r.headers.get('server') && `回應者 ${r.headers.get('server')}`, r.headers.get('cf-ray') && `Ray ${r.headers.get('cf-ray')}`, text && `「${text}」`].filter(Boolean).join('，');
+  }
+  return `${why}（代碼 ${r.status}，${errTime()}${who ? `，${who}` : ''}）`;
 }
 async function loadLive() {
   const r = await api('api/editor/state');
@@ -121,7 +134,7 @@ function persist() {
     try {
       const r = await api('api/editor/state', { method: 'PUT', signal: ac.signal, headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ rev: S.rev, sections: S.sections, pages: S.pages, history: S.history, log: S.log, trash: S.trash, archive: S.archive, todos: S.todos, wishes: S.wishes, editors: S.editors }) });
-      const j = await r.json().catch(() => ({}));
+      const j = await jsonOf(r);
       if (r.ok) { S.rev = j.rev; S.editors = j.editors; return true; }
       msg = r.status === 409 ? '其他人剛剛也改了內容，已載入最新的版本；你剛才的動作沒有存到，請再做一次。'
         : r.status === 401 ? '登入已經過期，請重新整理頁面再登入一次。'
@@ -1055,7 +1068,7 @@ function uploadPlace() {
 async function uploadImage([dataUrl, ratio]) {
   const blob = await (await fetch(dataUrl)).blob();
   const r = await api(`api/editor/media?${uploadPlace()}&ratio=${ratio}`, { method: 'POST', headers: { 'content-type': blob.type }, body: blob });
-  const j = await r.json().catch(() => ({}));
+  const j = await jsonOf(r);
   if (!r.ok) throw new Error(`上傳失敗：${errOf(r, j, '伺服器出了問題')}`);
   MEDIA[j.n] = [j.path, j.ratio];
   S.uploads[j.n] = MEDIA[j.n];
@@ -1064,7 +1077,7 @@ async function uploadImage([dataUrl, ratio]) {
 // 影片：伺服器給一個只能放這個檔案的上傳網址，瀏覽器直接傳到物件儲存（不經過網站），傳完再請伺服器給編號
 async function uploadVideo({ file, ratio }, progress) {
   const r = await api(`api/editor/video/start?${uploadPlace()}&ratio=${ratio}&size=${file.size}`, { method: 'POST' });
-  const j = await r.json().catch(() => ({}));
+  const j = await jsonOf(r);
   if (!r.ok) throw new Error(`上傳失敗：${errOf(r, j, '伺服器出了問題')}`);
   await new Promise((ok, fail) => {
     const x = new XMLHttpRequest();
@@ -1076,7 +1089,7 @@ async function uploadVideo({ file, ratio }, progress) {
     x.send(file);
   });
   const r2 = await api('api/editor/video/finish', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: j.path, ratio: j.ratio }) });
-  const k = await r2.json().catch(() => ({}));
+  const k = await jsonOf(r2);
   if (!r2.ok) throw new Error(`上傳失敗：${errOf(r2, k, '伺服器出了問題')}`);
   MEDIA[k.n] = [k.path, k.ratio];
   S.uploads[k.n] = MEDIA[k.n];
@@ -1307,7 +1320,7 @@ async function deleteMedia(ns) {
   let r;
   try { r = await api('api/editor/media/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ns }) }); }
   catch (e) { toast(`沒有刪除成功：${e.message}`); return; }
-  const j = await r.json().catch(() => ({}));
+  const j = await jsonOf(r);
   if (!r.ok) { toast(`沒有刪除成功：${errOf(r, j, '伺服器出了問題')}`); return; }
   for (const n of j.deleted || []) { delete MEDIA[n]; delete S.uploads[n]; }
   try { await loadLive(); } catch (x) { if (j.rev) S.rev = j.rev; }
