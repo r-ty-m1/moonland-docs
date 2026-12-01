@@ -1,18 +1,29 @@
-# syntax=docker/dockerfile:1.7
-FROM node:22-alpine
+# 分層建置（2026-12-01）：公司映像倉庫拒收太大的單一層（413 Payload Too Large），
+# 整個網站約 232 MB、3D 模型就佔 105 MB。先在暫時的 src 階段把大的媒體搬到 /p/1…/p/7，
+# 最後的映像再一份一份複製，每層 70 MB 以內（src 階段不會推到倉庫）。
+# 新增大檔案時，注意不要讓某一層超過大約 90 MB；搬不到檔案（例如改了檔名）建置會直接失敗，照新檔名改這裡。
+FROM node:22-alpine AS src
+COPY . /src
+RUN set -e; cd /src; \
+  part() { d="/p/$1"; shift; for f in "$@"; do mkdir -p "$d/$(dirname "$f")"; mv "$f" "$d/$f"; done; }; \
+  part 1 assets/media/models/m-3d-04.glb assets/media/models/m-3d-05.glb assets/media/models/m-3d-06.glb; \
+  part 2 assets/media/models/m-3d-07.glb assets/media/models/m-3d-08.glb assets/media/models/m-3d-09.glb; \
+  part 3 assets/media/models; \
+  part 4 assets/media/chat; \
+  part 5 assets/media/recipes; \
+  part 6 assets/media/video; \
+  part 7 assets/media/lab
 
+FROM node:22-alpine
 WORKDIR /app
-# 分成幾層複製（2026-12-01）：公司映像倉庫拒收太大的單一層（413 Payload Too Large），
-# 整個網站約 232 MB、3D 模型就佔 105 MB，所以把大的媒體拆開，每層 70 MB 以內。
-# 新增大檔案時，注意不要讓某一層超過大約 90 MB。
-COPY --chown=node:node assets/media/models/m-3d-04.glb assets/media/models/m-3d-05.glb assets/media/models/m-3d-06.glb assets/media/models/
-COPY --chown=node:node assets/media/models/m-3d-07.glb assets/media/models/m-3d-08.glb assets/media/models/m-3d-09.glb assets/media/models/
-COPY --chown=node:node --exclude=**/*.glb assets/media/models assets/media/models
-COPY --chown=node:node assets/media/chat assets/media/chat
-COPY --chown=node:node assets/media/recipes assets/media/recipes
-COPY --chown=node:node assets/media/video assets/media/video
-COPY --chown=node:node assets/media/lab assets/media/lab
-COPY --chown=node:node --exclude=assets/media/models --exclude=assets/media/chat --exclude=assets/media/recipes --exclude=assets/media/video --exclude=assets/media/lab . .
+COPY --from=src --chown=node:node /p/1/ ./
+COPY --from=src --chown=node:node /p/2/ ./
+COPY --from=src --chown=node:node /p/3/ ./
+COPY --from=src --chown=node:node /p/4/ ./
+COPY --from=src --chown=node:node /p/5/ ./
+COPY --from=src --chown=node:node /p/6/ ./
+COPY --from=src --chown=node:node /p/7/ ./
+COPY --from=src --chown=node:node /src/ ./
 # 編輯後台的內容、上傳的圖片、回饋存在 /app/storage（部署時掛 vibe.yaml 的 persistence 磁碟；沒掛時容器內也能寫）
 RUN mkdir -p /app/storage && chown node:node /app/storage
 
