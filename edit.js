@@ -113,15 +113,23 @@ function persist() {
   }
   saveChain = saveChain.then(async () => {
     let msg;
+    // 儲存中要看得出來；網路卡住時最多等 2 分鐘就放棄並說明（2026-12-01：同事按儲存後畫面完全沒反應）
+    const st = document.getElementById('edState');
+    if (st) st.textContent = '儲存中…';
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 120e3);
     try {
-      const r = await api('api/editor/state', { method: 'PUT', headers: { 'content-type': 'application/json' },
+      const r = await api('api/editor/state', { method: 'PUT', signal: ac.signal, headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ rev: S.rev, sections: S.sections, pages: S.pages, history: S.history, log: S.log, trash: S.trash, archive: S.archive, todos: S.todos, wishes: S.wishes, editors: S.editors }) });
       const j = await r.json().catch(() => ({}));
       if (r.ok) { S.rev = j.rev; S.editors = j.editors; return true; }
       msg = r.status === 409 ? '其他人剛剛也改了內容，已載入最新的版本；你剛才的動作沒有存到，請再做一次。'
         : r.status === 401 ? '登入已經過期，請重新整理頁面再登入一次。'
         : `沒有存成功：${errOf(r, j, '伺服器出了問題')}`;
-    } catch (e) { msg = `連不到伺服器（${errTime()}），剛才的修改沒有存起來。請確認網路後再試一次。`; }
+    } catch (e) {
+      msg = ac.signal.aborted ? `等了 2 分鐘伺服器都沒有回應（${errTime()}），剛才的修改可能沒有存起來。已重新載入伺服器上的內容，請確認後再試一次；一直這樣請換個網路或瀏覽器試試。`
+        : `連不到伺服器（${errTime()}），剛才的修改沒有存起來。請確認網路後再試一次。`;
+    } finally { clearTimeout(timer); if (st && st.textContent === '儲存中…') st.textContent = dirty ? '有尚未儲存的修改' : ''; }
     // 沒存成功：重新讀伺服器的內容，畫面才不會顯示沒存到的修改（正在編輯的內容會保留）
     try { await loadLive(); } catch (e) {}
     render(!!draft);
@@ -772,8 +780,13 @@ function paintThumb() {
 }
 
 let saving = false;
+// 存檔過程出錯時一定要讓人看到（以前出錯會什麼反應都沒有）
 async function savePage(f) {
-  if (saving) return;
+  if (saving) { toast('還在儲存上一次的修改，請稍等。'); return; }
+  try { await savePageNow(f); }
+  catch (e) { saving = false; console.error(e); toast(`儲存時發生錯誤：${e.message}（${errTime()}）。請把這段訊息截圖給網站負責人。`); }
+}
+async function savePageNow(f) {
   readForm(f);
   const d = draft;
   const err = document.getElementById('formErr');
