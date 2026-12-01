@@ -83,7 +83,16 @@ function loadDemo() {
 }
 
 // 正式版的讀寫都帶 x-ml-editor 標頭（伺服器用它擋掉別的網站偽造的請求）
-const api = (url, opt = {}) => fetch(url, { cache: 'no-store', ...opt, headers: { 'x-ml-editor': '1', ...(opt.headers || {}) } });
+const api = (url, opt = {}) => fetch(url, { cache: 'no-store', ...opt, headers: { 'x-ml-editor': '1', ...(opt.headers || {}) } })
+  .catch(() => { throw new Error(`連不到網站伺服器（${errTime()}），請確認網路`); });
+// 錯誤訊息帶上代碼與時間（2026-12-01 使用者要求，同事存檔失敗時才查得出原因）。
+// 我們的伺服器回的錯誤一定是 JSON；不是 JSON 表示請求沒到網站伺服器（正在部署新程式，或被網路、Proxy、瀏覽器擴充功能、Cloudflare 擋下）
+const errTime = () => new Date().toLocaleTimeString('zh-TW', { hour12: false });
+function errOf(r, j, fallback) {
+  const ours = /json/.test(r.headers.get('content-type') || '');
+  const why = (j && j.error) || (ours ? fallback : '請求沒有到達網站伺服器（可能剛好在更新程式，或被網路、瀏覽器擴充功能擋下）');
+  return `${why}（代碼 ${r.status}，${errTime()}）`;
+}
 async function loadLive() {
   const r = await api('api/editor/state');
   if (!r.ok) throw new Error(`state ${r.status}`);
@@ -111,8 +120,8 @@ function persist() {
       if (r.ok) { S.rev = j.rev; S.editors = j.editors; return true; }
       msg = r.status === 409 ? '其他人剛剛也改了內容，已載入最新的版本；你剛才的動作沒有存到，請再做一次。'
         : r.status === 401 ? '登入已經過期，請重新整理頁面再登入一次。'
-        : `沒有存成功：${j.error || '伺服器出了問題'}`;
-    } catch (e) { msg = '連不到伺服器，剛才的修改沒有存起來。請確認網路後再試一次。'; }
+        : `沒有存成功：${errOf(r, j, '伺服器出了問題')}`;
+    } catch (e) { msg = `連不到伺服器（${errTime()}），剛才的修改沒有存起來。請確認網路後再試一次。`; }
     // 沒存成功：重新讀伺服器的內容，畫面才不會顯示沒存到的修改（正在編輯的內容會保留）
     try { await loadLive(); } catch (e) {}
     render(!!draft);
@@ -1034,7 +1043,7 @@ async function uploadImage([dataUrl, ratio]) {
   const blob = await (await fetch(dataUrl)).blob();
   const r = await api(`api/editor/media?${uploadPlace()}&ratio=${ratio}`, { method: 'POST', headers: { 'content-type': blob.type }, body: blob });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || '上傳失敗');
+  if (!r.ok) throw new Error(`上傳失敗：${errOf(r, j, '伺服器出了問題')}`);
   MEDIA[j.n] = [j.path, j.ratio];
   S.uploads[j.n] = MEDIA[j.n];
   return j.n;
@@ -1043,7 +1052,7 @@ async function uploadImage([dataUrl, ratio]) {
 async function uploadVideo({ file, ratio }, progress) {
   const r = await api(`api/editor/video/start?${uploadPlace()}&ratio=${ratio}&size=${file.size}`, { method: 'POST' });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || '上傳失敗');
+  if (!r.ok) throw new Error(`上傳失敗：${errOf(r, j, '伺服器出了問題')}`);
   await new Promise((ok, fail) => {
     const x = new XMLHttpRequest();
     x.open('PUT', j.uploadUrl);
@@ -1055,7 +1064,7 @@ async function uploadVideo({ file, ratio }, progress) {
   });
   const r2 = await api('api/editor/video/finish', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ path: j.path, ratio: j.ratio }) });
   const k = await r2.json().catch(() => ({}));
-  if (!r2.ok) throw new Error(k.error || '上傳失敗');
+  if (!r2.ok) throw new Error(`上傳失敗：${errOf(r2, k, '伺服器出了問題')}`);
   MEDIA[k.n] = [k.path, k.ratio];
   S.uploads[k.n] = MEDIA[k.n];
   return k.n;
@@ -1282,9 +1291,11 @@ async function deleteMedia(ns) {
   if (!ns.length) return;
   const list = ns.map((n) => `#${n}`).join('、');
   if (!confirm(`確定要永久刪除 ${ns.length} 個檔案嗎？\n${list.length > 200 ? `${list.slice(0, 200)}…` : list}\n\n刪除後會從儲存空間移除，不能復原。`)) return;
-  const r = await api('api/editor/media/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ns }) });
+  let r;
+  try { r = await api('api/editor/media/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ns }) }); }
+  catch (e) { toast(`沒有刪除成功：${e.message}`); return; }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) { toast(`沒有刪除成功：${j.error || '伺服器出了問題'}`); return; }
+  if (!r.ok) { toast(`沒有刪除成功：${errOf(r, j, '伺服器出了問題')}`); return; }
   for (const n of j.deleted || []) { delete MEDIA[n]; delete S.uploads[n]; }
   try { await loadLive(); } catch (x) { if (j.rev) S.rev = j.rev; }
   render();
