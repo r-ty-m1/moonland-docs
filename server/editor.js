@@ -6,6 +6,7 @@
 //     content.json   目錄、頁面、版本紀錄、修改紀錄、最近刪除、封存、編輯者名單（第一次啟動時從 data/*.js 複製）
 // - 網站程式的修改紀錄在 server/changelog.json（跟著程式更新，後台「修改紀錄 › 網站程式修改」顯示）
 //     media.json     後台上傳的圖片、影片對照表
+//     media-deleted.json 圖庫刪除過的檔案（編號、檔名不再使用）
 // - 上傳的檔案：平台有提供物件儲存（vibe.yaml 的 storage: s3，見 server/s3.js）時存在 S3 的 media/<區域>/<文章代號>-<序號>.<副檔名>；
 //   沒有時（本機直接跑）存在 DATA_DIR/media/。圖片經伺服器上傳；影片由瀏覽器直接傳到 S3（不經過網站，最大 90 MB）
 //     session-secret 登入 cookie 的簽章金鑰（自動產生）
@@ -118,6 +119,8 @@ module.exports = function createEditor({ ROOT, DATA_DIR, send, sendJson }) {
   }
   importEnSeed();
   let uploads = readJson('media.json') || {};
+  // 圖庫刪除過的檔案 { 編號: 路徑 }：編號和檔名都不再使用，免得舊版本紀錄或靜態版的快取拿到新的圖
+  let deletedMedia = readJson('media-deleted.json') || {};
   let CHANGES = [];
   try { CHANGES = JSON.parse(fs.readFileSync(path.join(__dirname, 'changelog.json'), 'utf8')).changes || []; } catch (e) { console.error('讀不到 server/changelog.json', e.message); }
   const allMedia = () => ({ ...BASE_MEDIA, ...uploads });
@@ -336,7 +339,7 @@ module.exports = function createEditor({ ROOT, DATA_DIR, send, sendJson }) {
     const now = Date.now();
     for (const [k, t] of reserved) if (t < now) reserved.delete(k);
     let seq = 0;
-    for (const p of [...Object.values(MEDIA).map((e) => String(e[0])), ...reserved.keys()]) {
+    for (const p of [...Object.values(MEDIA).map((e) => String(e[0])), ...reserved.keys(), ...Object.values(deletedMedia)]) {
       const m = p.match(/^([a-z]+)\/([a-z0-9-]+)-(\d{2,3})\.\w+$/);
       if (m && m[1] === area && m[2] === pageId) seq = Math.max(seq, +m[3]);
     }
@@ -344,7 +347,7 @@ module.exports = function createEditor({ ROOT, DATA_DIR, send, sendJson }) {
   }
   function addUpload(rel, ratio) {
     const MEDIA = allMedia();
-    const n = String(Math.max(-1, ...Object.keys(MEDIA).map(Number).filter(Number.isFinite)) + 1);
+    const n = String(Math.max(-1, ...[...Object.keys(MEDIA), ...Object.keys(deletedMedia)].map(Number).filter(Number.isFinite)) + 1);
     uploads = { ...uploads, [n]: [rel, ratio] };
     writeJson('media.json', uploads);
     buildContentJs();
@@ -354,6 +357,50 @@ module.exports = function createEditor({ ROOT, DATA_DIR, send, sendJson }) {
     if (store) return store.put(`media/${rel}`, buf, type);
     fs.mkdirSync(path.join(MEDIA_DIR, rel.split('/')[0]), { recursive: true });
     fs.writeFileSync(path.join(MEDIA_DIR, rel), buf);
+  }
+  async function removeFile(rel) {
+    if (store) return store.del(`media/${rel}`);
+    const f = path.join(MEDIA_DIR, rel);
+    if (f.startsWith(MEDIA_DIR + path.sep)) fs.rmSync(f, { force: true });
+  }
+  // 頁面用到的媒體編號：中文、英文內文、首頁縮圖；封存和最近刪除的頁面也算（它們可以被放回目錄）
+  function usedMedia() {
+    const used = new Set();
+    const scan = (p) => {
+      if (!isObj(p)) return;
+      for (const t of [p.body, isObj(p.en) ? p.en.body : '']) for (const m of String(t || '').matchAll(/\[(?:i|v|a|3d)\s+(\d+)/g)) used.add(m[1]);
+      if (p.thumb) used.add(String(p.thumb));
+    };
+    Object.values(C.pages).forEach(scan);
+    for (const x of [...(C.archive || []), ...(C.trash || [])]) if (isObj(x)) { scan(x.page); if (isObj(x.row) && x.row.thumb) used.add(String(x.row.thumb)); }
+    for (const sec of C.sections || []) for (const r of sec.rows || []) if (r.thumb) used.add(String(r.thumb));
+    return used;
+  }
+  // 圖庫刪除（2026-12-01 使用者要求）：只刪後台上傳、沒有任何頁面用到的檔案；物件儲存裡的檔案一起刪掉，不能復原
+  async function deleteUploads(user, b) {
+    const ns = isObj(b) && Array.isArray(b.ns) ? [...new Set(b.ns.map(String))].slice(0, 500) : [];
+    if (!ns.length) return [400, { error: '沒有選擇要刪除的檔案' }];
+    const used = usedMedia();
+    const deleted = [], skipped = [];
+    for (const n of ns) {
+      const e = uploads[n];
+      if (!e) { skipped.push({ n, reason: '不是後台上傳的檔案' }); continue; }
+      if (used.has(n)) { skipped.push({ n, reason: '還有頁面在用' }); continue; }
+      try { await removeFile(e[0]); } catch (err) { console.error('刪除檔案失敗', e[0], err.message); skipped.push({ n, reason: '儲存空間刪除失敗' }); continue; }
+      deleted.push({ n, path: e[0] });
+    }
+    if (deleted.length) {
+      const next = { ...uploads };
+      for (const d of deleted) { delete next[d.n]; deletedMedia[d.n] = d.path; }
+      uploads = next;
+      writeJson('media.json', uploads);
+      writeJson('media-deleted.json', deletedMedia);
+      C.rev++;
+      C.log.unshift({ at: new Date().toISOString(), by: user.name, action: `刪除圖庫檔案 ${deleted.length} 個（${deleted.map((d) => `#${d.n}`).join('、')}）`, id: '', t: '圖庫' });
+      C.log.length = Math.min(C.log.length, LIMITS.log);
+      save();
+    }
+    return [200, { deleted: deleted.map((d) => d.n), skipped, rev: C.rev }];
   }
   async function readFile(rel) {
     if (store) return store.get(`media/${rel}`);
@@ -484,6 +531,7 @@ module.exports = function createEditor({ ROOT, DATA_DIR, send, sendJson }) {
       if (pathname === '/api/editor/state' && req.method === 'GET') out = [200, stateFor(user)];
       else if (pathname === '/api/editor/state' && req.method === 'PUT') out = putState(user, role, JSON.parse((await readBody(req, 30e6)).toString() || 'null'));
       else if (pathname === '/api/editor/media' && req.method === 'POST') out = await upload(req, url, await readBody(req, 8e6));
+      else if (pathname === '/api/editor/media/delete' && req.method === 'POST') out = await deleteUploads(user, JSON.parse((await readBody(req, 64e3)).toString() || 'null'));
       else if (pathname === '/api/editor/video/start' && req.method === 'POST') out = videoStart(url);
       else if (pathname === '/api/editor/video/finish' && req.method === 'POST') out = await videoFinish(JSON.parse((await readBody(req, 4096)).toString() || 'null'));
       else if (pathname === '/api/editor/survey' && req.method === 'GET') out = [200, { entries: surveyEntries() }];

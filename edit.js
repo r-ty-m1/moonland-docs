@@ -1191,6 +1191,20 @@ function mediaIndex() {
     return { n, f: up ? '' : f, area: up ? 'upload' : f.split('/')[0], kind: up ? 'image' : kindOf(f), uses: uses[n] || [] };
   }).sort((a, b) => order.indexOf(a.area) - order.indexOf(b.area) || a.f.localeCompare(b.f) || a.n - b.n);
 }
+// 圖庫刪除（2026-12-01 使用者要求）：只有後台上傳、沒有任何頁面（中英文內文、首頁縮圖、封存、最近刪除）用到的檔案可以刪
+function usedMediaAll() {
+  const used = new Set();
+  const scan = (p) => {
+    if (!p) return;
+    for (const t of [p.body, p.en && p.en.body]) for (const m of String(t || '').matchAll(/\[(?:i|v|a|3d)\s+(\d+)/g)) used.add(m[1]);
+    if (p.thumb) used.add(String(p.thumb));
+  };
+  Object.values(S.pages).forEach(scan);
+  for (const x of [...(S.archive || []), ...(S.trash || [])]) if (x) { scan(x.page); if (x.row && x.row.thumb) used.add(String(x.row.thumb)); }
+  for (const sec of S.sections || []) for (const r of sec.rows || []) if (r.thumb) used.add(String(r.thumb));
+  return used;
+}
+const canDelMedia = (n, used) => !!(LIVE && S.uploads && S.uploads[n] && !used.has(String(n)));
 function mediaFilters(list, pick) {
   const count = (a) => list.filter((m) => m.area === a).length;
   return `<div class="ed-mfilter">
@@ -1200,7 +1214,7 @@ function mediaFilters(list, pick) {
     <span class="ed-hint" data-mf-count aria-live="polite"></span>
   </div>`;
 }
-function mediaCard(m, pick) {
+function mediaCard(m, pick, used) {
   const url = mediaUrl(m.n);
   const thumb = m.kind === 'image' ? `<img src="${url}" alt="" loading="lazy" decoding="async">`
     : m.kind === 'video' ? `<video data-src="${url}" muted playsinline preload="none"></video><span class="ed-m-kind">${ic('video')}影片</span>`
@@ -1210,11 +1224,12 @@ function mediaCard(m, pick) {
     ? m.uses.map((u) => `${pick ? esc(u.t) : `<a href="#edit/${u.id}">${esc(u.t)}</a>`}${u.h ? ` › ${esc(u.h)}` : ''}`).join('<br>')
     : '沒有頁面使用';
   const q = [m.n, `#${m.n}`, m.f, ...m.uses.map((u) => `${u.t} ${u.h} ${u.c}`)].join(' ').toLowerCase();
-  const data = `data-area="${m.area}" data-kind="${m.kind}" data-used="${m.uses.length ? 1 : 0}" data-q="${esc(q)}"`;
+  const del = !pick && used && canDelMedia(m.n, used);
+  const data = `data-area="${m.area}" data-kind="${m.kind}" data-used="${m.uses.length ? 1 : 0}" data-q="${esc(q)}"${del ? ` data-del="${m.n}"` : ''}`;
   const info = `<b>#${m.n}</b><small class="ed-m-file">${m.f ? esc(m.f) : '示範上傳（正式版會依規則自動命名）'}</small><small>${where}</small>`;
   if (pick) return `<button type="button" class="ed-m" data-pick="${m.n}" ${data}><span class="ed-m-thumb">${thumb}</span><span class="ed-m-info">${info}</span></button>`;
-  return `<div class="ed-m" ${data}><div class="ed-m-thumb">${thumb}</div><div class="ed-m-info">${info}
-    <button type="button" class="ed-btn sm" data-act="copy-media" data-n="${m.n}" data-k="${KINDS[m.kind][1]}">${ic('copy')}複製</button></div></div>`;
+  return `<div class="ed-m" ${data}><div class="ed-m-thumb">${thumb}${del ? `<label class="ed-m-sel" title="選取 #${m.n}"><input type="checkbox" data-msel="${m.n}" aria-label="選取 #${m.n}"></label>` : ''}</div><div class="ed-m-info">${info}
+    <span class="ed-m-acts"><button type="button" class="ed-btn sm" data-act="copy-media" data-n="${m.n}" data-k="${KINDS[m.kind][1]}">${ic('copy')}複製</button>${del ? `<button type="button" class="ed-btn sm ed-m-del" data-act="media-del" data-n="${m.n}">刪除</button>` : ''}</span></div></div>`;
 }
 function filterMedia(root) {
   const v = (k) => { const el = root.querySelector(`[data-mf="${k}"]`); return el ? el.value.trim().toLowerCase() : ''; };
@@ -1249,7 +1264,32 @@ function viewMedia() {
         <li>圖片轉成 WebP、寬度不超過 1600px；影片用 MP4、音訊用 MP3。</li>
         <li>正式版上傳時會依這個規則自動命名，不用自己取檔名。</li></ul>
     </details>
-    <div class="ed-media">${mediaFilters(list)}<div class="ed-mgrid">${list.map((m) => mediaCard(m)).join('')}</div></div>`;
+    ${LIVE ? `<div class="ed-mdelbar" id="mDelBar">
+      <span class="ed-hint">只有<b>後台上傳、沒有任何頁面用到</b>的檔案可以刪除（勾選框在縮圖左上角）。刪除後檔案會從儲存空間移除，<b>不能復原</b>。</span>
+      <span class="ed-row-acts"><button type="button" class="ed-btn sm" data-act="media-sel-all">全選可刪除的</button><button type="button" class="ed-btn sm" data-act="media-sel-none" hidden>取消選取</button><button type="button" class="ed-btn sm ed-m-del" data-act="media-del-sel" disabled>刪除已選（<span data-msel-n>0</span>）</button></span>
+    </div>` : ''}
+    <div class="ed-media">${mediaFilters(list)}<div class="ed-mgrid">${(() => { const used = usedMediaAll(); return list.map((m) => mediaCard(m, false, used)).join(''); })()}</div></div>`;
+}
+function mediaSelCount() {
+  const n = app.querySelectorAll('[data-msel]:checked').length;
+  const bar = document.getElementById('mDelBar');
+  if (!bar) return;
+  bar.querySelector('[data-msel-n]').textContent = n;
+  bar.querySelector('[data-act="media-del-sel"]').disabled = !n;
+  bar.querySelector('[data-act="media-sel-none"]').hidden = !n;
+}
+async function deleteMedia(ns) {
+  if (!ns.length) return;
+  const list = ns.map((n) => `#${n}`).join('、');
+  if (!confirm(`確定要永久刪除 ${ns.length} 個檔案嗎？\n${list.length > 200 ? `${list.slice(0, 200)}…` : list}\n\n刪除後會從儲存空間移除，不能復原。`)) return;
+  const r = await api('api/editor/media/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ns }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { toast(`沒有刪除成功：${j.error || '伺服器出了問題'}`); return; }
+  for (const n of j.deleted || []) { delete MEDIA[n]; delete S.uploads[n]; }
+  try { await loadLive(); } catch (x) { if (j.rev) S.rev = j.rev; }
+  render();
+  const skip = (j.skipped || []).map((x) => `#${x.n}（${x.reason}）`).join('、');
+  toast(`已刪除 ${(j.deleted || []).length} 個檔案。${skip ? `沒有刪除：${skip}` : ''}`);
 }
 async function copyMedia(b) {
   const code = `[${b.dataset.k} ${b.dataset.n}]`;
@@ -1277,7 +1317,7 @@ pickBody.addEventListener('click', (e) => {
   pickDlg.close();
 });
 document.addEventListener('input', (e) => { if (e.target.dataset.mf) filterMedia(e.target.closest('.ed-media')); });
-document.addEventListener('change', (e) => { if (e.target.dataset.mf) filterMedia(e.target.closest('.ed-media')); });
+document.addEventListener('change', (e) => { if (e.target.dataset.mf) filterMedia(e.target.closest('.ed-media')); if (e.target.dataset.msel) mediaSelCount(); });
 
 // ---------------------------------------------------------
 // 6c. 使用說明：給編輯者的操作手冊（工程師用的維護手冊在 docs/MAINTENANCE.md）
@@ -1361,7 +1401,8 @@ function viewHelp() {
       <li>「圖庫」分頁列出網站所有圖片、影片和音訊，依網站區域分類。</li>
       <li>可以用編號、頁面名稱、段落標題或圖片說明搜尋，也能篩選「沒有頁面使用」的圖。</li>
       <li>每張都寫著用在哪一頁，點頁名就能去編輯那頁；按「複製」再貼到文章裡就會顯示。</li>
-      <li>檔名規則是「區域／文章代號-序號」，例如 <code>image/img-basics-03.webp</code>；上傳時會自動照規則命名。</li></ul>`)}
+      <li>檔名規則是「區域／文章代號-序號」，例如 <code>image/img-basics-03.webp</code>；上傳時會自動照規則命名。</li>
+      <li><b>刪除</b>：只有<b>後台上傳、沒有任何頁面用到</b>的檔案（中文、英文、首頁縮圖、封存和最近刪除的頁面都算「有用到」）會出現「刪除」鈕和縮圖左上角的勾選框。可以勾選多個，或按「全選可刪除的」（只選目前篩選畫面上看得到的），再按「刪除已選」。刪除後檔案會從儲存空間移除，<b>不能復原</b>，修改紀錄會記下誰刪了哪幾個編號。網站程式附的圖片不能在這裡刪。</li></ul>`)}
     ${sec('7. 改錯了怎麼辦', `<ul>
       <li><b>版本紀錄</b>：編輯畫面右上角。每次儲存都會留一版，選一版載入、確認後再按儲存，就還原了。</li>
       <li><b>草稿與封存</b>：封存和最近刪除都可以勾選多篇（或全選）一起處理。封存按「放回目錄」回到原本的位置；最近刪除按「還原到封存」放回封存。誰在什麼時候封存、刪除，都記在修改紀錄裡。</li>
@@ -2256,6 +2297,10 @@ document.addEventListener('click', (e) => {
     else if (a.startsWith('wish-')) wishAct(a, b.dataset.id, b);
     else if (a === 'add-tag') { const inp = itemForm.elements.tags; const tags = parseTags(inp.value); if (!tags.includes(b.dataset.tag)) inp.value = [...tags, b.dataset.tag].join('、'); }
     else if (a === 'copy-media') copyMedia(b);
+    else if (a === 'media-del') deleteMedia([b.dataset.n]);
+    else if (a === 'media-del-sel') deleteMedia([...app.querySelectorAll('[data-msel]:checked')].map((x) => x.dataset.msel));
+    else if (a === 'media-sel-all') { app.querySelectorAll('.ed-m[data-del]:not([hidden]) [data-msel]').forEach((x) => { x.checked = true; }); mediaSelCount(); }
+    else if (a === 'media-sel-none') { app.querySelectorAll('[data-msel]').forEach((x) => { x.checked = false; }); mediaSelCount(); }
     else if (a === 'survey-days') { surveyDays = +b.dataset.days; render(); }
     else if (a === 'survey-csv') surveyCsv();
     else if (a === 'log-days') { logF.days = +b.dataset.days; render(); }

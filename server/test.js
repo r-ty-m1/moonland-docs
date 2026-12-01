@@ -390,7 +390,23 @@ const base = `http://127.0.0.1:${PORT}`;
     assert.match(await (await fetch(base + '/content.js')).text(), /測試標題 ABC/);
     assert.deepEqual((await (await owner('/api/editor/check')).json()).problems, [], '全站檢查不該有問題');
     assert.equal((await fetch(base + '/model.js')).status, 200, 'model.js 要能讀到');
-    console.log('✓ 編輯後台：登入、權限、存檔、版本衝突、上傳命名、備份還原都正常');
+
+    // 圖庫刪除（2026-12-01）：只刪後台上傳、沒有頁面用到的；有頁面在用的、程式附的檔案都不能刪
+    const u3 = await (await up(owner, 'page=quick-start&ratio=1.5', webp)).json();
+    const stM = await (await owner('/api/editor/state')).json();
+    stM.pages['quick-start'].body += `\n\n[i ${u2.n}]`;
+    assert.equal((await put(owner, doc(stM))).status, 200);
+    const delMedia = (who, ns) => who('/api/editor/media/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ns }) });
+    const dr = await (await delMedia(owner, [u3.n, u2.n, '0'])).json();
+    assert.deepEqual(dr.deleted, [u3.n], `只能刪沒用到的上傳檔：${JSON.stringify(dr)}`);
+    assert.deepEqual(dr.skipped.map((x) => x.n).sort(), ['0', u2.n].sort(), '有頁面在用的、程式附的要略過');
+    assert.equal((await fetch(`${base}/assets/media/${u3.path}`)).status, 404, '刪掉的檔案要讀不到');
+    assert.equal((await fetch(`${base}/assets/media/${u2.path}`)).status, 200, '還在用的檔案要留著');
+    assert.ok(!(await (await owner('/api/editor/state')).json()).uploads[u3.n], '圖庫清單要拿掉刪除的檔案');
+    assert.equal((await delMedia(owner, [])).status, 400);
+    const u4 = await (await up(owner, 'page=quick-start&ratio=1.5', webp)).json();
+    assert.ok(+u4.n > +u3.n && u4.path !== u3.path, `刪過的編號和檔名不能再用：${u4.n} ${u4.path}`);
+    console.log('✓ 編輯後台：登入、權限、存檔、版本衝突、上傳命名、備份還原、圖庫刪除都正常');
 
     // --- 4a. 英文版：content.js 帶英文、介面文字檔可以讀，翻譯草稿檔不對外 ---
     assert.match(await (await fetch(base + '/content.js')).text(), /window\.ARTICLES_EN=\{\};/, 'content.js 要有 ARTICLES_EN，而且英文草稿不能出現');
