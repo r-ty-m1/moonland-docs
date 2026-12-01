@@ -2515,14 +2515,14 @@ async function boot() {
   render();
   checkUpdate();
 }
-// 程式更新通知（2026-11-26 使用者要求）：每 5 分鐘、切回這個分頁時，看 edit.html 的 ETag 有沒有變
-// （伺服器用程式檔案的雜湊產生，部署新程式就會變）。變了就在畫面上方提醒「先儲存，再重新整理」；
+// 程式更新通知（2026-11-26 使用者要求）：每 5 分鐘、切回這個分頁時，問伺服器 api/build 的程式版本有沒有變
+// （伺服器用程式檔案的雜湊產生，部署新程式就會變；原本看 edit.html 的 ETag，但 Cloudflare 會把它拿掉，2026-12-01 改）。變了就在畫面上方提醒「先儲存，再重新整理」；
 // 不會自動重新整理，正在編輯的內容不會不見
 let buildTag = '';
 async function checkUpdate() {
   if (!LIVE || document.hidden || document.getElementById('edUpdate')) return;
   let tag = '';
-  try { tag = (await fetch('edit.html', { method: 'HEAD', cache: 'no-store' })).headers.get('etag') || ''; } catch (e) { return; }
+  try { const r = await fetch('api/build', { cache: 'no-store' }); if (r.ok) tag = String((await r.json()).build || ''); } catch (e) { return; }
   if (!tag) return;
   if (!buildTag) { buildTag = tag; return; }
   if (tag === buildTag) return;

@@ -285,6 +285,9 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
   if (pathname === '/healthz') return send(res, 200, 'ok');
+  // 編輯後台的程式版本（edit.html 與它用到的 css／js 的雜湊，部署新程式就會變），後台用來提醒「有新版本，請重新整理」。
+  // 不能靠 ETag：公司網站經過 Cloudflare，壓縮時會把 ETag 拿掉（2026-12-01 發現提醒一直沒出現）
+  if (pathname === '/api/build') return sendJson(res, 200, { build: PAGES['/edit.html'].etag.replace(/"/g, '') });
   const page = PAGES[pathname];
   if (page) {
     if (req.headers['if-none-match'] === page.etag) { res.writeHead(304, { etag: page.etag, 'cache-control': 'no-cache' }); return res.end(); }

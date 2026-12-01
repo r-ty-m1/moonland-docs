@@ -217,6 +217,10 @@ const base = `http://127.0.0.1:${PORT}`;
   }
   try {
     assert.equal((await fetch(base + '/healthz')).status, 200);
+    // 編輯後台的更新提醒靠 api/build（ETag 會被 Cloudflare 拿掉）：要回傳程式版本，而且不能被快取
+    const bd = await fetch(base + '/api/build');
+    assert.match((await bd.json()).build, /^[0-9a-f]{16}$/, 'api/build 要回傳程式版本');
+    assert.match(bd.headers.get('cache-control') || '', /no-cache|no-store/, 'api/build 不能被快取');
     const home = await fetch(base + '/');
     const html = await home.text();
     assert.equal(home.headers.get('cache-control'), 'no-cache');
