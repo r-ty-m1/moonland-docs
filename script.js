@@ -69,8 +69,18 @@ SECTIONS.forEach((sec) => sec.rows.forEach((r) => {
     ORDER.push(r.id);
   }
 }));
+// 會傳送資料的功能先收起來（config.js 的 dataOff，2026-12-02 使用者要求）：程式都留著，只是不顯示、不送出
+//   意見回饋頁從目錄與頂部拿掉（舊網址 #feedback 會回到首頁）、文章下方不放「這篇有幫助嗎？」、
+//   吉吉不自動問問卷（選單找文章照常）、不顯示領取體驗帳號、不記閱讀流量
+const DATA_OFF = !!(window.SITE_CONFIG && window.SITE_CONFIG.dataOff);
+if (DATA_OFF) {
+  SECTIONS.forEach((sec) => { sec.rows = sec.rows.filter((r) => r.id !== 'feedback'); });
+  delete PAGES.feedback;
+  if (ORDER.indexOf('feedback') >= 0) ORDER.splice(ORDER.indexOf('feedback'), 1);
+  document.querySelectorAll('.top-links a[href="#feedback"]').forEach((a) => a.remove());
+}
 // 體驗帳號專區（2026-11-24）：不在 SECTIONS（編輯後台管不到），config.js 填了 trialScriptUrl 才出現
-const TRIAL_URL = (window.SITE_CONFIG && window.SITE_CONFIG.trialScriptUrl) || '';
+const TRIAL_URL = DATA_OFF ? '' : (window.SITE_CONFIG && window.SITE_CONFIG.trialScriptUrl) || '';
 if (TRIAL_URL) PAGES.trial = { t: T('領取體驗帳號'), n: T('領取體驗帳號'), crumb: [] };
 
 
@@ -575,7 +585,7 @@ function render() {
   else if (ARTICLES[id]) body = articleView(id) + (id === 'contact' ? mailForm() : '');
   else if (CATS[id]) body = catView(id);
   else body = `${crumb(id)}<h1>${esc(PAGES[id].t)}</h1><p class="lead">${T('這篇內容整理中。')}</p>`;
-  view.innerHTML = body + (id === 'home' ? '' : pager(id) + (CATS[id] || id === 'feedback' || id === 'trial' ? '' : feedback()));
+  view.innerHTML = body + (id === 'home' ? '' : pager(id) + (DATA_OFF || CATS[id] || id === 'feedback' || id === 'trial' ? '' : feedback()));
   if (id === 'trial') setTimeout(() => trialWarm(view), 0);   // 先畫好「儲存成圖片」的圖
   fbFrom = '';
   document.body.classList.toggle('is-home', id === 'home');
@@ -1077,7 +1087,7 @@ function paintJiji() {
       + `<div class="jiji-acts"><button type="button" class="jiji-ghost" data-jj="menu">${T('← 回到選單')}</button></div>`;
   } else {
     body = say(T('喵～你想做什麼？')) + `<div class="jiji-opts col">${Survey.MENU.map(([label], i) => `<button type="button" class="jiji-opt" data-jj="topic" data-i="${i}">${esc(T(label))}</button>`).join('')}</div>`
-      + `<div class="jiji-acts"><button type="button" class="jiji-ghost" data-jj="search">${ic('search', 'ic sm')}${T('自己搜尋')}</button><span class="jiji-sp"></span><button type="button" class="jiji-ghost" data-jj="start">${T((jijiState() || {}).done ? '重新回答問卷' : '回答問卷，讓我推薦')}</button></div>`;
+      + `<div class="jiji-acts"><button type="button" class="jiji-ghost" data-jj="search">${ic('search', 'ic sm')}${T('自己搜尋')}</button><span class="jiji-sp"></span>${DATA_OFF ? '' : `<button type="button" class="jiji-ghost" data-jj="start">${T((jijiState() || {}).done ? '重新回答問卷' : '回答問卷，讓我推薦')}</button>`}</div>`;
   }
   setTimeout(placeJiji);
   jiji.innerHTML = `<header class="jiji-head"><span class="jiji-ava">${CAT_SVG}</span><span><b>${T('吉吉')}</b><small>${T('幫你找文章的小黑貓')}</small></span>
@@ -1156,7 +1166,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !jiji.hi
 addEventListener('hashchange', () => { if (!jiji.hidden && jj.step !== 'hello' && jj.step !== 'q') closeJiji(); });
 // 第一次來：畫面載入後，吉吉在畫面中間打招呼、問問卷（使用者 2026-11-20 要求要主動、明顯）；答完或略過就不再出現
 // 來領體驗帳號的學員（#trial）不跳，免得擋住領帳號；下次來別的頁面再問
-if (!jijiState() && (!NO_SERVER || GOOGLE_URL) && currentId() !== 'trial') setTimeout(() => { if (jiji.hidden && !document.querySelector('dialog[open]') && currentId() !== 'trial') openJiji('hello'); }, 800);
+if (!DATA_OFF && !jijiState() && (!NO_SERVER || GOOGLE_URL) && currentId() !== 'trial') setTimeout(() => { if (jiji.hidden && !document.querySelector('dialog[open]') && currentId() !== 'trial') openJiji('hello'); }, 800);
 
 // ---------------------------------------------------------
 // 8. 閱讀流量：記每篇被看了多久、捲到多深、從哪裡來（回饋後台「閱讀流量」看統計）
@@ -1179,7 +1189,7 @@ const landingFrom = (() => {
 })();
 const isStaff = () => { try { return localStorage.getItem('ml-staff') === '1'; } catch (e) { return false; } };
 function beacon(data) {
-  if (NO_SERVER) return;
+  if (NO_SERVER || DATA_OFF) return;
   const body = JSON.stringify({ ...data, vid: visitorId(), staff: isStaff() || undefined });
   try { if (navigator.sendBeacon && navigator.sendBeacon('api/view', new Blob([body], { type: 'text/plain' }))) return; } catch (e) {}
   fetch('api/view', { method: 'POST', body, keepalive: true }).catch(() => {});
