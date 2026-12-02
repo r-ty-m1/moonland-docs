@@ -70,7 +70,7 @@ moonland.ai（AI 生成平台）的使用手冊網站，由 Notion 手冊改寫�
 ## 已知待辦與注意事項
 
 - **會傳送資料的功能收起來了**（2026-12-02 使用者要求，公司網站設定調整）：`config.js` 的 `dataOff: true` 讓「這篇有幫助嗎？」、意見回饋頁、吉吉問卷、領取體驗帳號、閱讀流量都不顯示也不送出（Gitea版與Github版都是）；吉吉的選單找文章照常，「聯絡我們」的寫信表單只開使用者自己的郵件程式、網站不送資料，所以保留。程式與伺服器的 API 都還在，改回 `false` 就恢復。
-- **體驗帳號改在 Apps Script 自己的網頁領取**（2026-12-02 使用者選的 A 方案）：`trial-apps-script/Code.gs` 的 `doGet` 回傳領取頁（`PAGE_HTML`，按鈕呼叫 `claimFromPage`），`?course=` 帶入代號、`?ping=1` 回 JSON。`dataOff` 時說明中心 `#trial` 只放「前往領取頁」連結（`TRIAL_LINK`），不送資料。公司內網電腦連不到 Google，打不開領取頁（使用者知道，先不做投影對照表）。
+- **體驗帳號改在 Apps Script 自己的網頁領取**（2026-12-02 使用者選的 A 方案）：`trial-apps-script/Code.gs` 的 `doGet` 回傳領取頁（`PAGE_HTML`，按鈕呼叫 `claimFromPage`），`?course=` 帶入代號、`?ping=1` 回 JSON。`dataOff` 時說明中心 `#trial` 只放「前往領取頁」連結（`TRIAL_LINK`），不送資料。領取頁原始檔是 `trial-apps-script/page.html`（樣式照說明中心、含「儲存成圖片」），`node tools/build-trial-page.js` 把它連同 logo、登入說明圖（data: 網址，canvas 才畫得進去）寫進 `Code.gs` 的 `PAGE_HTML`；測試會檢查有沒有同步。公司內網電腦連不到 Google，打不開領取頁（使用者知道，先不做投影對照表）。
 
 - **體驗帳號：無痕模式、換瀏覽器或換裝置可以再領一組**（2026-11-24 使用者要求先記下，暫不處理）。現在只用瀏覽器的 `ml-vid` 認人，Apps Script 拿不到 IP；無痕關掉後原本的帳號也找不回來。討論過的做法：領取時多填姓名或學號，同名拿回同一組、試算表記下誰領了哪組（擋不住故意換名字）。使用者還沒決定，要做時再問欄位名稱。
 

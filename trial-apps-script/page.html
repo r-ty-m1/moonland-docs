@@ -1,0 +1,272 @@
+<!doctype html>
+<!--
+  體驗帳號領取頁（Apps Script 的網頁應用程式打開就是這頁，2026-12-02）
+  樣式照說明中心（style.css 的顏色、字型、體驗帳號卡片），預設深色，系統是淺色就用淺色。
+  這個檔案是原始檔：改完跑 node tools/build-trial-page.js，會把它（連同 logo 與登入說明圖）寫進 Code.gs 的 PAGE_HTML，
+  使用者只要把 Code.gs 貼進 Apps Script。__COURSE__ 由 doGet 換成網址上的課程代號；__LOGO_W__ 等由打包程式換成圖片。
+-->
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base target="_top">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Zilla+Slab:wght@700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+:root {
+  --bg: #09090b; --surface: #18181b; --raised: #27272a;
+  --line: rgba(255, 255, 255, 0.1); --line-strong: rgba(255, 255, 255, 0.15);
+  --fg: #fafafa; --fg-2: #d4d4d8; --muted: #9f9fa9;
+  --brand: #00ff6a; --brand-ic: #4ade80; --accent: #4ade80; --accent-ink: #86efac;
+  --accent-soft: rgba(74, 222, 128, 0.1); --accent-line: rgba(74, 222, 128, 0.35);
+  --warn-soft: rgba(255, 185, 0, 0.12); --warn-ink: #ffc933; --warn-line: rgba(255, 185, 0, 0.4);
+  --logo-on-dark: inline-block; --logo-on-light: none;
+  --sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+  --display: 'Zilla Slab', 'Noto Serif TC', 'Songti TC', serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f5f7f6; --surface: #ffffff; --raised: #f0f3f1;
+    --line: #e1e7e3; --line-strong: #cdd6d1;
+    --fg: #111613; --fg-2: #3b4641; --muted: #66726c;
+    --brand-ic: #00964a; --accent: #00803d; --accent-ink: #05592e;
+    --accent-soft: #e2f7ea; --accent-line: #9ddcb9;
+    --warn-soft: #fdf3df; --warn-ink: #7a4c06; --warn-line: #e8c27a;
+    --logo-on-dark: none; --logo-on-light: inline-block;
+    color-scheme: light;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.8 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--brand-ic); outline-offset: 2px; border-radius: 6px; }
+[hidden] { display: none !important; }
+.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.top { height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 18px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top a { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--muted); font-size: 0.875rem; }
+.logo { height: 21px; width: auto; }
+.logo-on-dark { display: var(--logo-on-dark); }
+.logo-on-light { display: var(--logo-on-light); }
+.top span { padding-left: 12px; border-left: 1px solid var(--line-strong); white-space: nowrap; }
+main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
+.cat-head { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.cat-icon { width: 52px; height: 52px; border-radius: 16px; flex: none; display: grid; place-items: center; background: var(--accent-soft); color: var(--brand-ic); }
+.cat-icon .ic { width: 26px; height: 26px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.3; letter-spacing: .01em; margin: 0; }
+.lead { font-size: 1.0625rem; color: var(--fg-2); max-width: 40rem; margin: 14px 0 26px; }
+form { display: grid; gap: 12px; max-width: 40rem; }
+label { font-weight: 500; }
+input { width: 100%; max-width: 16rem; font: inherit; font-family: var(--mono); font-size: 1.125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); }
+input:focus { outline: none; border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
+.err { margin: 0; color: var(--warn-ink); font-size: 0.875rem; }
+.err:empty { display: none; }
+.submit { justify-self: start; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 500; cursor: pointer; text-decoration: none; padding: 10px 22px; border: 0; border-radius: 10px; background: var(--brand); color: #04140a; }
+.submit:disabled { opacity: 0.6; cursor: default; }
+.submit .ic { width: 1rem; height: 1rem; }
+.card { display: grid; gap: 14px; max-width: 40rem; margin-top: 28px; padding: 22px; border: 1px solid var(--accent-line); border-radius: 14px; background: var(--accent-soft); }
+.k { font-weight: 500; }
+.k small { margin-left: 10px; font-weight: 400; color: var(--muted); font-size: 0.8125rem; }
+.acc { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.acc code { font-family: var(--mono); font-size: 1.375rem; font-weight: 700; letter-spacing: 0.04em; color: var(--fg); padding: 8px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); word-break: break-all; user-select: all; }
+.btn { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 0.9375rem; cursor: pointer; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--accent-line); background: var(--bg); color: var(--accent-ink); }
+.btn.done { color: var(--brand-ic); }
+.meta { margin: 0; padding-left: 1.2em; color: var(--fg-2); line-height: 1.8; }
+.steps { display: grid; grid-template-columns: 1fr 13rem; gap: 18px; align-items: start; }
+.steps-l { display: grid; gap: 16px; justify-items: start; align-content: start; }
+.steps ol { margin: 0; padding-left: 1.3em; line-height: 1.9; color: var(--fg-2); }
+.steps img { width: 100%; height: auto; border-radius: 10px; }
+.callout { padding: 14px 18px; border: 1px solid var(--warn-line); border-radius: 14px; background: var(--warn-soft); color: var(--warn-ink); font-size: 0.9375rem; line-height: 1.75; }
+.shot { display: grid; gap: 10px; }
+.shot p { margin: 0; color: var(--fg-2); font-size: 0.9375rem; }
+.shot img { width: 100%; max-width: 30rem; border-radius: 12px; border: 1px solid var(--line); }
+.foot { margin-top: 48px; color: var(--muted); font-size: 0.8125rem; }
+@media (max-width: 620px) {
+  main { padding-top: 28px; }
+  .steps { grid-template-columns: 1fr; }
+  .steps img { max-width: 15rem; }
+  .acc code { font-size: 1.125rem; }
+  .submit { justify-self: stretch; justify-content: center; }
+}
+</style></head><body>
+<header class="top"><a href="https://docs.moonland.ai/" target="_blank" rel="noopener">
+  <img class="logo logo-on-dark" src="__LOGO_W__" alt="moonland.ai" width="952" height="118">
+  <img class="logo logo-on-light" src="__LOGO_D__" alt="moonland.ai" width="952" height="118">
+  <span>說明中心</span></a></header>
+<main>
+  <div class="cat-head"><span class="cat-icon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0z M15 9h.01"/></svg></span><h1>領取體驗帳號</h1></div>
+  <p class="lead">輸入課程上拿到的課程代號，就能領到一組 moonland.ai 一次性體驗帳號。</p>
+  <form id="f" novalidate>
+    <label for="c">課程代號</label>
+    <input id="c" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如：K7M2QX" value="__COURSE__">
+    <p class="err" id="err" role="alert"></p>
+    <button class="submit" id="go" type="submit">領取帳號</button>
+  </form>
+  <div id="out"></div>
+  <p class="foot">使用教學請看 <a href="https://docs.moonland.ai/" target="_blank" rel="noopener">moonland.ai 說明中心</a>。</p>
+</main>
+<script>
+var GUIDE = '__GUIDE__';
+var IC = {
+  copy: 'M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1',
+  image: 'M15 8h.01 M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5 M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3',
+  ext: 'M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6 M11 13l9 -9 M15 4h5v5'
+};
+function ic(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + IC[n] + '"/></svg>'; }
+var ERR = {
+  notfound: '找不到這個課程代號，請確認有沒有打錯。', paused: '這個課程目前暫停發放，請洽講師。',
+  ended: '這個課程的體驗帳號已經結束發放。', empty: '這個課程的帳號已經發完了，請洽講師。',
+  busy: '嘗試太多次了，請過幾分鐘再試。', bad: '送出的資料不正確，請重新整理頁面再試一次。', server: '體驗帳號系統出了問題，請洽講師。'
+};
+function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+// 瀏覽器代號：同一個瀏覽器再領會拿回同一組（換瀏覽器、無痕視窗會被當成新的人）
+function vid() { var v = ls('ml-vid'); if (!v || !/^[\w-]{4,40}$/.test(v)) { v = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); ls('ml-vid', v); } return v; }
+function saved() { try { var n = Date.now(); return (JSON.parse(ls('ml-trial') || '[]') || []).filter(function (x) { return x && x.account && new Date(x.end).getTime() > n; }); } catch (e) { return []; } }
+function keep(r) { var l = saved().filter(function (x) { return x.course !== r.course; }); l.unshift(r); ls('ml-trial', JSON.stringify(l.slice(0, 5))); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function p2(n) { return (n < 10 ? '0' : '') + n; }
+function tm(s) { var d = new Date(s); return isNaN(d) ? '' : d.getFullYear() + '/' + p2(d.getMonth() + 1) + '/' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
+function pts(p) { return Number(String(p).replace(/,/g, '')).toLocaleString('en-US'); }
+var CARDS = [];
+function card(r, i) {
+  return '<section class="card" data-i="' + i + '"><div class="k">你的體驗帳號<small>課程代號 ' + esc(r.course) + '</small></div>' +
+    '<div class="acc"><code>' + esc(r.account) + '</code><button class="btn" type="button" data-copy="' + esc(r.account) + '">' + ic('copy') + '<span>複製帳號</span></button></div>' +
+    '<ul class="meta">' + (r.points ? '<li>每日 ' + pts(r.points) + ' 點（每日點數不累加，00:00 刷新）</li>' : '') + '<li>可以使用：' + tm(r.start) + ' ～ ' + tm(r.end) + '</li></ul>' +
+    '<a class="submit" href="https://moonland.ai/" target="_blank" rel="noopener">前往 moonland.ai 登入' + ic('ext') + '</a>' +
+    '<div class="steps"><div class="steps-l"><ol><li>按「複製帳號」，再按「前往 moonland.ai 登入」。</li><li>在登入畫面選「一次性體驗帳號登入」。</li><li>貼上帳號，登入。</li></ol>' +
+    '<button class="btn" type="button" data-shot="' + i + '">' + ic('image') + '<span>儲存成圖片</span></button></div>' +
+    '<img src="' + GUIDE + '" width="564" height="723" alt="登入畫面：選「一次性體驗帳號登入」"></div>' +
+    '<div class="shot" hidden></div>' +
+    '<div class="callout">一組帳號同時只能一個人使用：別人用同一組登入，會把你登出。請不要把帳號給別人。</div></section>';
+}
+function show(list) { CARDS = list; document.getElementById('out').innerHTML = list.map(card).join(''); }
+
+// 複製：沙盒裡的頁面有時不能用剪貼簿，就改用舊方法，再不行請學員自己選取
+function copy(t, b) {
+  var label = b.querySelector('span');
+  function ok() { label.textContent = '已複製'; b.classList.add('done'); setTimeout(function () { label.textContent = '複製帳號'; b.classList.remove('done'); }, 1500); }
+  function old() { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy') ? ok() : (label.textContent = '請手動選取帳號複製'); } catch (e) { label.textContent = '請手動選取帳號複製'; } a.remove(); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, old); else old();
+}
+
+// 儲存成圖片：把帳號卡片畫成 PNG（和說明中心一樣的排版），手機用分享選單、電腦下載；
+// 這個頁面放在 Google 的框架裡，有些瀏覽器會擋下載，所以也把圖片顯示在下方，可以右鍵（手機長按）另存
+function draw(r) {
+  var cs = getComputedStyle(document.documentElement);
+  function v(n, d) { return cs.getPropertyValue(n).trim() || d; }
+  var col = { bg: getComputedStyle(document.body).backgroundColor || '#fff', fg: v('--fg', '#111'), fg2: v('--fg-2', '#333'), muted: v('--muted', '#777'),
+    soft: v('--accent-soft', '#e8f8ef'), line: v('--accent-line', '#7fd3a5'), box: v('--line', '#ddd'),
+    warnSoft: v('--warn-soft', '#fff6dd'), warnLine: v('--warn-line', '#e8c66a'), warnInk: v('--warn-ink', '#7a5300') };
+  var sans = getComputedStyle(document.body).fontFamily || 'sans-serif', mono = v('--mono', 'monospace');
+  function atMost(p, ms) { return Promise.race([Promise.resolve(p).catch(function () {}), new Promise(function (res) { setTimeout(res, ms); })]); }
+  var img = new Image();
+  img.src = GUIDE;
+  return atMost(document.fonts ? document.fonts.ready : null, 1500).then(function () {
+    return atMost(img.decode ? img.decode() : new Promise(function (res) { img.onload = img.onerror = res; }), 3000);
+  }).then(function () {
+    var W = 680, P = 32, S = 2, IMGW = 200, IMGH = img.naturalWidth ? Math.round(IMGW * img.naturalHeight / img.naturalWidth) : 0;
+    var c = document.createElement('canvas'), g = c.getContext('2d');
+    function wrap(text, maxW) {
+      var lines = [], line = '', parts = String(text).match(/[⺀-鿿豈-﫿＀-￯]|[^\s⺀-鿿豈-﫿＀-￯]+\s*|\s+/g) || [];
+      parts.forEach(function (t) {
+        if (line && !/^[，。、；：！？）」』〉》,.;:!?)]/.test(t) && g.measureText(line + t).width > maxW) { lines.push(line.replace(/\s+$/, '')); line = t.replace(/^\s+/, ''); } else line += t;
+      });
+      if (line) lines.push(line);
+      return lines;
+    }
+    function rr(x, y, w, h, rad) { g.beginPath(); g.moveTo(x + rad, y); g.arcTo(x + w, y, x + w, y + h, rad); g.arcTo(x + w, y + h, x, y + h, rad); g.arcTo(x, y + h, x, y, rad); g.arcTo(x, y, x + w, y, rad); g.closePath(); }
+    function layout(paint) {
+      var y = P;
+      function text(t, x, yy, font, color) { g.font = font; if (paint) { g.fillStyle = color; g.fillText(t, x, yy); } return g.measureText(t).width; }
+      g.textBaseline = 'top';
+      var tw = text('你的體驗帳號', P, y, '600 20px ' + sans, col.fg);
+      text('課程代號 ' + r.course, P + tw + 12, y + 5, '400 14px ' + sans, col.muted);
+      y += 40;
+      g.font = '700 30px ' + mono;
+      var aw = g.measureText(r.account).width + 40;
+      if (paint) { rr(P, y, aw, 60, 12); g.fillStyle = col.bg; g.fill(); g.strokeStyle = col.box; g.lineWidth = 1; g.stroke(); }
+      text(r.account, P + 20, y + 15, '700 30px ' + mono, col.fg);
+      y += 80;
+      var bullets = [];
+      if (r.points) bullets.push('每日 ' + pts(r.points) + ' 點（每日點數不累加，00:00 刷新）');
+      bullets.push('可以使用：' + tm(r.start) + ' ～ ' + tm(r.end));
+      bullets.forEach(function (b) {
+        g.font = '400 16px ' + sans;
+        wrap(b, W - 2 * P - 18).forEach(function (l, i) { if (i === 0) text('•', P, y, '400 16px ' + sans, col.fg2); text(l, P + 18, y, '400 16px ' + sans, col.fg2); y += 28; });
+      });
+      y += 14;
+      var top = y, colW = W - 2 * P - (IMGH ? IMGW + 24 : 0);
+      ['按「複製帳號」，再按「前往 moonland.ai 登入」。', '在登入畫面選「一次性體驗帳號登入」。', '貼上帳號，登入。'].forEach(function (st, n) {
+        g.font = '400 16px ' + sans;
+        wrap(st, colW - 24).forEach(function (l, i) { if (i === 0) text((n + 1) + '.', P, y, '400 16px ' + sans, col.fg2); text(l, P + 24, y, '400 16px ' + sans, col.fg2); y += 28; });
+      });
+      y += 10;
+      text('登入網址：moonland.ai', P, y, '600 16px ' + sans, col.fg);
+      y += 28;
+      if (IMGH) {
+        if (paint) { g.save(); rr(W - P - IMGW, top, IMGW, IMGH, 10); g.clip(); g.drawImage(img, W - P - IMGW, top, IMGW, IMGH); g.restore(); }
+        y = Math.max(y, top + IMGH);
+      }
+      y += 20;
+      g.font = '500 15px ' + sans;
+      var warn = wrap('一組帳號同時只能一個人使用：別人用同一組登入，會把你登出。請不要把帳號給別人。', W - 2 * P - 36), wh = warn.length * 26 + 28;
+      if (paint) { rr(P, y, W - 2 * P, wh, 12); g.fillStyle = col.warnSoft; g.fill(); g.strokeStyle = col.warnLine; g.stroke(); }
+      warn.forEach(function (l, i) { text(l, P + 18, y + 14 + i * 26, '500 15px ' + sans, col.warnInk); });
+      y += wh + 16;
+      text('moonland.ai 說明中心', P, y, '400 13px ' + sans, col.muted);
+      return y + 18 + P - 8;
+    }
+    var H = layout(false);
+    c.width = W * S; c.height = H * S;
+    g = c.getContext('2d'); g.scale(S, S);
+    g.fillStyle = col.bg; g.fillRect(0, 0, W, H);
+    rr(0.5, 0.5, W - 1, H - 1, 16); g.fillStyle = col.soft; g.fill(); g.strokeStyle = col.line; g.lineWidth = 1; g.stroke();
+    layout(true);
+    return new Promise(function (res, rej) { c.toBlob(function (b) { b ? res(b) : rej(new Error('toBlob')); }, 'image/png'); });
+  });
+}
+function saveShot(b) {
+  var label = b.querySelector('span'), sec = b.closest('.card'), r = CARDS[+b.getAttribute('data-shot')], box = sec.querySelector('.shot');
+  function done(t) { label.textContent = t; setTimeout(function () { label.textContent = '儲存成圖片'; }, 1800); }
+  label.textContent = '製作中…';
+  draw(r).then(function (blob) {
+    var name = 'moonland-' + r.account + '.png', url = URL.createObjectURL(blob);
+    box.innerHTML = '<p>沒有開始下載的話：在下面的圖片上按右鍵選「另存圖片」（手機長按圖片儲存）。</p><img alt="體驗帳號圖片" src="' + url + '">';
+    box.hidden = false;
+    var file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+    var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    if (file && touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+      return navigator.share({ files: [file] }).then(function () { done('已儲存'); }, function () { done('儲存成圖片'); });
+    }
+    try { var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
+    done('已製作');
+  }).catch(function () { done('儲存失敗'); });
+}
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-copy]');
+  if (b) { copy(b.getAttribute('data-copy'), b); return; }
+  var s = e.target.closest && e.target.closest('[data-shot]');
+  if (s) saveShot(s);
+});
+document.getElementById('f').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var c = document.getElementById('c').value.replace(/[^A-Za-z0-9]/g, '').toUpperCase(), err = document.getElementById('err'), go = document.getElementById('go');
+  err.textContent = '';
+  if (!c) { err.textContent = '請輸入課程代號。'; return; }
+  var have = saved().filter(function (x) { return x.course === c; })[0];
+  if (have) { show([have]); return; }
+  go.disabled = true; go.textContent = '領取中…';
+  google.script.run.withSuccessHandler(function (r) {
+    go.disabled = false; go.textContent = '領取帳號';
+    if (r && r.ok) { r.course = c; keep(r); show([r]); return; }
+    if (r && r.error === 'notyet') {
+      var d = new Date(r.start);
+      err.textContent = isNaN(d) ? '這個課程還沒開始發放，請在上課時再試一次。' : '這個課程從 ' + (d.getMonth() + 1) + '/' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' 開始發放。';
+      return;
+    }
+    err.textContent = (ERR[r && r.error] || ERR.server) + (r && r.error === 'server' && r.detail ? '（' + r.detail + '）' : '');
+  }).withFailureHandler(function () {
+    go.disabled = false; go.textContent = '領取帳號';
+    err.textContent = '連線失敗，請檢查網路後再試一次。';
+  }).claimFromPage(c, vid());
+});
+show(saved());
+</script></body></html>

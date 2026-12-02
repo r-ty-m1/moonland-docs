@@ -141,6 +141,8 @@ assert.match(fs.readFileSync(path.join(ROOT, 'script.js'), 'utf8'), /if \(VIEWS\
   assert.equal(gs.claimFromPage('AB12CD', 'x').error, 'bad', '領取頁：瀏覽器代號格式不對');
   assert.equal(JSON.parse(gs.doGet({ parameter: { ping: '1' } })).ok, true, '?ping=1 要回 JSON');
   assert.ok(gs.PAGE_HTML.includes('__COURSE__') && gs.PAGE_HTML.includes('claimFromPage'), '領取頁要能帶入代號並呼叫 claimFromPage');
+  // 領取頁的原始檔是 trial-apps-script/page.html：改了要跑 node tools/build-trial-page.js 寫進 Code.gs
+  assert.equal(require('child_process').spawnSync(process.execPath, [path.join(ROOT, 'tools/build-trial-page.js'), '--check']).status, 0, 'Code.gs 的領取頁不是最新的：請執行 node tools/build-trial-page.js');
   // 狀態列（第 7 列）時間到了不會自己變：打開試算表、每小時都要能整批更新（2026-12-01）
   sheet.getRange(6, 2).setValue(false);
   sheet.getRange(7, 2).setValue('共 3 組，已領 3 組｜還沒開始（開始時間到了才能領）');
