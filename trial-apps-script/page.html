@@ -58,6 +58,10 @@ input { width: 100%; max-width: 16rem; font: inherit; font-family: var(--mono); 
 input:focus { outline: none; border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
 .err { margin: 0; color: var(--warn-ink); font-size: 0.875rem; }
 .err:empty { display: none; }
+.note { margin: 0; padding: 10px 14px; border: 1px solid var(--accent-line); border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-size: 0.9375rem; }
+.note:empty { display: none; }
+.card.flash { animation: flash 1.2s ease; }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 4px var(--accent-line); } 100% { box-shadow: none; } }
 .submit { justify-self: start; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-weight: 500; cursor: pointer; text-decoration: none; padding: 10px 22px; border: 0; border-radius: 10px; background: var(--brand); color: #04140a; }
 .submit:disabled { opacity: 0.6; cursor: default; }
 .submit .ic { width: 1rem; height: 1rem; }
@@ -97,6 +101,7 @@ input:focus { outline: none; border-color: var(--accent-line); box-shadow: 0 0 0
     <label for="c">課程代號</label>
     <input id="c" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如：K7M2QX" value="__COURSE__">
     <p class="err" id="err" role="alert"></p>
+    <p class="note" id="note" role="status"></p>
     <button class="submit" id="go" type="submit">領取帳號</button>
   </form>
   <div id="out"></div>
@@ -137,6 +142,13 @@ function card(r, i) {
     '<div class="callout">一組帳號同時只能一個人使用：別人用同一組登入，會把你登出。請不要把帳號給別人。</div></section>';
 }
 function show(list) { CARDS = list; document.getElementById('out').innerHTML = list.map(card).join(''); }
+// 同一個瀏覽器再領同一個課程：還是原本那一組（2026-12-02 使用者回報按了沒反應，其實是同一張卡片又顯示一次）
+function showAgain(r) {
+  show([r]);
+  document.getElementById('note').textContent = '你在這個瀏覽器已經領過「' + r.course + '」的帳號，就是下面這一組，不會再發新的。';
+  var el = document.querySelector('.card');
+  if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+}
 
 // 複製：沙盒裡的頁面有時不能用剪貼簿，就改用舊方法，再不行請學員自己選取
 function copy(t, b) {
@@ -249,14 +261,14 @@ document.addEventListener('click', function (e) {
 document.getElementById('f').addEventListener('submit', function (e) {
   e.preventDefault();
   var c = document.getElementById('c').value.replace(/[^A-Za-z0-9]/g, '').toUpperCase(), err = document.getElementById('err'), go = document.getElementById('go');
-  err.textContent = '';
+  err.textContent = ''; document.getElementById('note').textContent = '';
   if (!c) { err.textContent = '請輸入課程代號。'; return; }
   var have = saved().filter(function (x) { return x.course === c; })[0];
-  if (have) { show([have]); return; }
+  if (have) { showAgain(have); return; }
   go.disabled = true; go.textContent = '領取中…';
   google.script.run.withSuccessHandler(function (r) {
     go.disabled = false; go.textContent = '領取帳號';
-    if (r && r.ok) { r.course = c; keep(r); show([r]); return; }
+    if (r && r.ok) { r.course = c; keep(r); if (r.again) showAgain(r); else show([r]); return; }
     if (r && r.error === 'notyet') {
       var d = new Date(r.start);
       err.textContent = isNaN(d) ? '這個課程還沒開始發放，請在上課時再試一次。' : '這個課程從 ' + (d.getMonth() + 1) + '/' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' 開始發放。';
