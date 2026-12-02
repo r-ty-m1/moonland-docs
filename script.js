@@ -80,8 +80,11 @@ if (DATA_OFF) {
   document.querySelectorAll('.top-links a[href="#feedback"]').forEach((a) => a.remove());
 }
 // 體驗帳號專區（2026-11-24）：不在 SECTIONS（編輯後台管不到），config.js 填了 trialScriptUrl 才出現
-const TRIAL_URL = DATA_OFF ? '' : (window.SITE_CONFIG && window.SITE_CONFIG.trialScriptUrl) || '';
-if (TRIAL_URL) PAGES.trial = { t: T('領取體驗帳號'), n: T('領取體驗帳號'), crumb: [] };
+// dataOff 時（2026-12-02 起）說明中心不送任何資料：#trial 只放一個連結，開啟 Apps Script 本身的領取頁（trial-apps-script/Code.gs 的 PAGE_HTML）
+const TRIAL_CFG = (window.SITE_CONFIG && window.SITE_CONFIG.trialScriptUrl) || '';
+const TRIAL_URL = DATA_OFF ? '' : TRIAL_CFG;
+const TRIAL_LINK = DATA_OFF ? TRIAL_CFG : '';
+if (TRIAL_CFG) PAGES.trial = { t: T('領取體驗帳號'), n: T('領取體驗帳號'), crumb: [] };
 
 
 // ---------------------------------------------------------
@@ -136,7 +139,7 @@ function navRow(r) {
 
 side.innerHTML =
   `<a class="nav-row" href="#home" data-id="home">${ic('home')}<span class="lbl">${T('首頁')}</span></a>` +
-  (TRIAL_URL ? `<a class="nav-row" href="#trial" data-id="trial">${ic('key')}<span class="lbl">${T('領取體驗帳號')}</span></a>` : '') +
+  (TRIAL_CFG ? `<a class="nav-row" href="#trial" data-id="trial">${ic('key')}<span class="lbl">${T('領取體驗帳號')}</span></a>` : '') +
   SECTIONS.map((sec) => `<div class="nav-sec"><div class="nav-sec-label">${sec.label}</div>${sec.rows.map(navRow).join('')}</div>`).join('') +
   // 手機上頂部列放不下語言按鈕，目錄最下面也放一個
   `<button class="nav-row lang-row" type="button" data-switch-lang lang="${LANG === 'en' ? 'zh-Hant' : 'en'}">${ic('globe')}<span class="lbl">${LANG === 'en' ? '中文' : 'English'}</span></button>` +
@@ -270,7 +273,15 @@ const VIEWS = {
       <button class="fb-submit" type="submit">${T('送出回饋')}</button>
     </form>`;
   },
-  trial: () => `<div class="cat-head"><span class="cat-icon">${ic('key')}</span><h1>${T('領取體驗帳號')}</h1></div>
+  trial: () => (TRIAL_LINK ? `<div class="cat-head"><span class="cat-icon">${ic('key')}</span><h1>${T('領取體驗帳號')}</h1></div>
+    <p class="lead">${T('按下面的按鈕打開領取頁，輸入課程上拿到的課程代號，就能領到一組 moonland.ai 一次性體驗帳號。')}</p>
+    <p><a class="fb-submit trial-go" href="${esc(TRIAL_LINK)}" target="_blank" rel="noopener">${T('前往領取頁')}${ic('ext')}</a></p>
+    <ol class="trial-howto">
+      <li>${T('在領取頁輸入課程代號，按「領取帳號」。')}</li>
+      <li>${T('按「複製帳號」，再按「前往 moonland.ai 登入」。')}</li>
+      <li>${T('在登入畫面選「一次性體驗帳號登入」，貼上帳號登入。')}</li>
+    </ol>
+    <div class="callout note">${T('領取頁是 Google 提供的網頁（網址開頭是 script.google.com）。公司內部的體驗電腦如果打不開，請洽講師。')}</div>` : `<div class="cat-head"><span class="cat-icon">${ic('key')}</span><h1>${T('領取體驗帳號')}</h1></div>
     <p class="lead">${T('輸入課程上拿到的課程代號，就能領到一組 moonland.ai 一次性體驗帳號。')}</p>
     <form class="fb-form trial-form" id="trialForm" novalidate>
       <label class="fb-field"><span class="fb-label">${T('課程代號')}</span>
@@ -278,7 +289,7 @@ const VIEWS = {
       <p class="fb-error" role="alert"></p>
       <button class="fb-submit" type="submit">${T('領取帳號')}</button>
     </form>
-    <div id="trialOut">${trialSaved().map(trialCard).join('')}</div>`,
+    <div id="trialOut">${trialSaved().map(trialCard).join('')}</div>`),
 };
 
 // ---------------------------------------------------------

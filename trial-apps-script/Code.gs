@@ -16,7 +16,10 @@
 //   A7 （狀態：共幾組、已領幾組，自動）
 //   第 8 列是欄位名稱；第 9 列起 A 帳號（整串貼上會自動整理）、B 領取時間、C 領取者（瀏覽器代號）
 //
-// 說明中心送來：POST { action: 'claim', course, vid }（body 是 JSON，content-type 用 text/plain）
+// 領取頁（2026-12-02 起）：打開這個網頁應用程式的網址（…/exec）就是學員領帳號的頁面，說明中心只放連結。
+//   網址加 ?course=課程代號 會自動帶入代號。頁面在 PAGE_HTML，按「領取帳號」時呼叫 claimFromPage。
+//   …/exec?ping=1 回傳 {"ok":true}，用來測試部署有沒有成功。
+// 舊的說明中心領取頁送來：POST { action: 'claim', course, vid }（body 是 JSON，content-type 用 text/plain）
 // 回覆：{ ok: true, account, points, start, end, again } 或 { error: 'notfound'|'notyet'|'paused'|'ended'|'empty'|'busy'|'bad' }（notyet 會附 start）
 
 var ROW = { unit: 1, course: 2, points: 3, start: 4, end: 5, pause: 6, status: 7, head: 8, first: 9 };
@@ -46,9 +49,90 @@ function doPost(e) {
   }
 }
 
-function doGet() {
-  return json({ ok: true, service: 'moonland trial accounts' });
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  if (p.ping) return json({ ok: true, service: 'moonland trial accounts' });
+  // 帶入網址上的課程代號（只留英數字），放進頁面時不會變成程式碼
+  var course = String(p.course || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
+  return HtmlService.createHtmlOutput(PAGE_HTML.replace('__COURSE__', course))
+    .setTitle('領取 moonland.ai 體驗帳號')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
+
+// 領取頁按「領取帳號」時呼叫（google.script.run），規則和 doPost 一樣
+function claimFromPage(course, vid) {
+  course = normCourse(course);
+  vid = typeof vid === 'string' ? vid.trim().slice(0, 40) : '';
+  if (!course) return { error: 'notfound' };
+  if (!/^[\w-]{4,40}$/.test(vid)) return { error: 'bad' };
+  try {
+    if (tooMany(vid)) return { error: 'busy' };
+    return claim(course, vid, new Date());
+  } catch (err) {
+    console.error(err);
+    return { error: 'server', detail: String(err && err.message || err).slice(0, 200) };
+  }
+}
+
+// ---------- 領取頁（學員看到的網頁） ----------
+// 學員的瀏覽器會記住自己的代號（ml-vid）和領過的帳號（ml-trial），同一個瀏覽器再領會拿到同一組
+var PAGE_HTML = '<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><base target="_top">' +
+'<style>' +
+':root{--bg:#f6f7f6;--card:#fff;--fg:#1d2421;--muted:#5b6661;--line:#d9dfdb;--accent:#12b866;--accent-ink:#0b7a43;--soft:#e8f8ef;--warn:#fff6dd;--warn-line:#e8c66a;--warn-ink:#7a5300;--err:#c0392b}' +
+'*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Microsoft JhengHei","Noto Sans TC","PingFang TC",system-ui,sans-serif}' +
+'main{max-width:640px;margin:0 auto;padding:28px 18px 48px}h1{font-size:1.5rem;margin:0 0 4px}.lead{color:var(--muted);margin:0 0 20px}' +
+'form{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px}' +
+'label{font-weight:600}input{font:inherit;font-size:1.25rem;letter-spacing:.08em;text-transform:uppercase;padding:10px 12px;border:1px solid var(--line);border-radius:10px;width:100%}' +
+'input:focus{outline:2px solid var(--accent);border-color:var(--accent)}' +
+'.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 18px;cursor:pointer;text-decoration:none}' +
+'.main{background:var(--accent);color:#fff}.main:disabled{opacity:.6;cursor:default}.ghost{background:var(--soft);color:var(--accent-ink)}' +
+'.err{color:var(--err);margin:0;min-height:1.2em}' +
+'.card{margin-top:18px;background:var(--soft);border:1px solid #7fd3a5;border-radius:14px;padding:18px;display:grid;gap:12px}' +
+'.k{font-weight:600}.k small{font-weight:400;color:var(--muted);margin-left:8px}' +
+'.acc{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.acc code{font:700 1.5rem/1.3 Consolas,"Courier New",monospace;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 14px;user-select:all;word-break:break-all}' +
+'ul,ol{margin:0;padding-left:1.3em}.warn{background:var(--warn);border:1px solid var(--warn-line);color:var(--warn-ink);border-radius:10px;padding:10px 14px;font-size:.95rem}' +
+'.steps{display:grid;grid-template-columns:1fr 11rem;gap:14px;align-items:start}.steps img{width:100%;border-radius:10px;border:1px solid var(--line)}' +
+'@media (max-width:520px){.steps{grid-template-columns:1fr}.steps img{max-width:14rem}}' +
+'</style></head><body><main>' +
+'<h1>領取 moonland.ai 體驗帳號</h1>' +
+'<p class="lead">輸入課程上拿到的課程代號，就能領到一組一次性體驗帳號。</p>' +
+'<form id="f" novalidate><label for="c">課程代號</label>' +
+'<input id="c" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如：K7M2QX" value="__COURSE__">' +
+'<p class="err" id="err" role="alert"></p><button class="btn main" id="go" type="submit">領取帳號</button></form>' +
+'<div id="out"></div></main>' +
+'<script>' +
+'var ERR={notfound:"找不到這個課程代號，請確認有沒有打錯。",paused:"這個課程目前暫停發放，請洽講師。",ended:"這個課程的體驗帳號已經結束發放。",empty:"這個課程的帳號已經發完了，請洽講師。",busy:"嘗試太多次了，請過幾分鐘再試。",bad:"送出的資料不正確，請重新整理頁面再試一次。",server:"體驗帳號系統出了問題，請洽講師。"};' +
+'function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}' +
+'function vid(){var v=ls("ml-vid");if(!v||!/^[\\w-]{4,40}$/.test(v)){v="v-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);ls("ml-vid",v)}return v}' +
+'function saved(){try{var n=Date.now();return (JSON.parse(ls("ml-trial")||"[]")||[]).filter(function(x){return x&&x.account&&new Date(x.end).getTime()>n})}catch(e){return []}}' +
+'function keep(r){var l=saved().filter(function(x){return x.course!==r.course});l.unshift(r);ls("ml-trial",JSON.stringify(l.slice(0,5)))}' +
+'function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;"}[c]})}' +
+'function p2(n){return (n<10?"0":"")+n}' +
+'function tm(s){var d=new Date(s);return isNaN(d)?"":d.getFullYear()+"/"+p2(d.getMonth()+1)+"/"+p2(d.getDate())+" "+p2(d.getHours())+":"+p2(d.getMinutes())}' +
+'function card(r){return \'<section class="card"><div class="k">你的體驗帳號<small>課程代號 \'+esc(r.course)+\'</small></div>\'+' +
+'\'<div class="acc"><code>\'+esc(r.account)+\'</code><button class="btn ghost" type="button" data-copy="\'+esc(r.account)+\'">複製帳號</button></div>\'+' +
+'\'<ul>\'+(r.points?\'<li>每日 \'+Number(String(r.points).replace(/,/g,"")).toLocaleString("en-US")+\' 點（每日點數不累加，00:00 刷新）</li>\':"")+\'<li>可以使用：\'+tm(r.start)+\' ～ \'+tm(r.end)+\'</li></ul>\'+' +
+'\'<a class="btn main" href="https://moonland.ai/" target="_blank" rel="noopener">前往 moonland.ai 登入</a>\'+' +
+'\'<div class="steps"><ol><li>按「複製帳號」，再按「前往 moonland.ai 登入」。</li><li>在登入畫面選「一次性體驗帳號登入」。</li><li>貼上帳號，登入。</li></ol>\'+' +
+'\'<img src="https://docs.moonland.ai/assets/trial-guide.webp" alt="登入畫面：選「一次性體驗帳號登入」" onerror="this.remove()"></div>\'+' +
+'\'<div class="warn">一組帳號同時只能一個人使用：別人用同一組登入，會把你登出。請不要把帳號給別人。</div></section>\'}' +
+'function show(list){document.getElementById("out").innerHTML=list.map(card).join("")}' +
+'function copy(t,b){function ok(){b.textContent="已複製";setTimeout(function(){b.textContent="複製帳號"},1500)}' +
+'function old(){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){b.textContent="請手動選取帳號複製"}a.remove()}' +
+'if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,old)}else old()}' +
+'document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-copy]");if(b)copy(b.getAttribute("data-copy"),b)});' +
+'document.getElementById("f").addEventListener("submit",function(e){e.preventDefault();' +
+'var c=document.getElementById("c").value.replace(/[^A-Za-z0-9]/g,"").toUpperCase(),err=document.getElementById("err"),go=document.getElementById("go");' +
+'err.textContent="";if(!c){err.textContent="請輸入課程代號。";return}' +
+'var have=saved().filter(function(x){return x.course===c})[0];if(have){show([have]);return}' +
+'go.disabled=true;go.textContent="領取中…";' +
+'google.script.run.withSuccessHandler(function(r){go.disabled=false;go.textContent="領取帳號";' +
+'if(r&&r.ok){r.course=c;keep(r);show([r]);return}' +
+'if(r&&r.error==="notyet"){var d=new Date(r.start);err.textContent=isNaN(d)?"這個課程還沒開始發放，請在上課時再試一次。":"這個課程從 "+(d.getMonth()+1)+"/"+p2(d.getDate())+" "+p2(d.getHours())+":"+p2(d.getMinutes())+" 開始發放。";return}' +
+'err.textContent=(ERR[r&&r.error]||ERR.server)+(r&&r.error==="server"&&r.detail?"（"+r.detail+"）":"")})' +
+'.withFailureHandler(function(x){go.disabled=false;go.textContent="領取帳號";err.textContent="連線失敗，請檢查網路後再試一次。"}).claimFromPage(c,vid())});' +
+'show(saved());' +
+'</script></body></html>';
 
 // 領一組帳號。同一個瀏覽器（vid）在同一梯次只會拿到同一組
 function claim(course, vid, now) {

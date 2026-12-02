@@ -135,6 +135,12 @@ assert.match(fs.readFileSync(path.join(ROOT, 'script.js'), 'utf8'), /if \(VIEWS\
   sheet.getRange(4, 2, 2, 1).setValues([[D('2000-01-01T00:00:00+08:00')], [D('2100-01-01T23:59:59+08:00')]]);
   const viaPost = post({ action: 'claim', course: 'AB12CD', vid: 'vid-b' });
   assert.equal(viaPost.account, b.account, 'doPost 要能正常領取：' + JSON.stringify(viaPost));
+  // Apps Script 自己的領取頁（2026-12-02）：按鈕呼叫 claimFromPage，規則和 doPost 一樣；?ping=1 回 JSON
+  assert.equal(gs.claimFromPage('ab12cd', 'vid-b').account, b.account, '領取頁：同一個瀏覽器要拿回原本那組');
+  assert.equal(gs.claimFromPage('', 'vid-b').error, 'notfound', '領取頁：沒填代號');
+  assert.equal(gs.claimFromPage('AB12CD', 'x').error, 'bad', '領取頁：瀏覽器代號格式不對');
+  assert.equal(JSON.parse(gs.doGet({ parameter: { ping: '1' } })).ok, true, '?ping=1 要回 JSON');
+  assert.ok(gs.PAGE_HTML.includes('__COURSE__') && gs.PAGE_HTML.includes('claimFromPage'), '領取頁要能帶入代號並呼叫 claimFromPage');
   // 狀態列（第 7 列）時間到了不會自己變：打開試算表、每小時都要能整批更新（2026-12-01）
   sheet.getRange(6, 2).setValue(false);
   sheet.getRange(7, 2).setValue('共 3 組，已領 3 組｜還沒開始（開始時間到了才能領）');
