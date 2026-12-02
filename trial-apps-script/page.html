@@ -145,7 +145,7 @@ function show(list) { CARDS = list; document.getElementById('out').innerHTML = l
 // 同一個瀏覽器再領同一個課程：還是原本那一組（2026-12-02 使用者回報按了沒反應，其實是同一張卡片又顯示一次）
 function showAgain(r) {
   show([r]);
-  document.getElementById('note').textContent = '你在這個瀏覽器已經領過「' + r.course + '」的帳號，就是下面這一組，不會再發新的。';
+  document.getElementById('note').textContent = '已領取過「' + r.course + '」的帳號，請使用下面的帳號登入。';
   var el = document.querySelector('.card');
   if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
 }
