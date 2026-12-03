@@ -280,8 +280,7 @@ const VIEWS = {
       <li>${T('在領取頁輸入課程代號，按「領取帳號」。')}</li>
       <li>${T('按「複製帳號」，再按「前往 moonland.ai 登入」。')}</li>
       <li>${T('在登入畫面選「一次性體驗帳號登入」，貼上帳號登入。')}</li>
-    </ol>
-    <div class="callout note">${T('領取頁是 Google 提供的網頁（網址開頭是 script.google.com）。公司內部的體驗電腦如果打不開，請洽講師。')}</div>` : `<div class="cat-head"><span class="cat-icon">${ic('key')}</span><h1>${T('領取體驗帳號')}</h1></div>
+    </ol>` : `<div class="cat-head"><span class="cat-icon">${ic('key')}</span><h1>${T('領取體驗帳號')}</h1></div>
     <p class="lead">${T('輸入課程上拿到的課程代號，就能領到一組 moonland.ai 一次性體驗帳號。')}</p>
     <form class="fb-form trial-form" id="trialForm" novalidate>
       <label class="fb-field"><span class="fb-label">${T('課程代號')}</span>

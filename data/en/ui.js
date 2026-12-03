@@ -328,7 +328,6 @@ window.UI_EN = {
   "前往領取頁": "Go to the claim page",
   "在領取頁輸入課程代號，按「領取帳號」。": "On the claim page, enter the course code and click \"Claim account\".",
   "在登入畫面選「一次性體驗帳號登入」，貼上帳號登入。": "On the login screen, choose trial account login, paste the account and sign in.",
-  "領取頁是 Google 提供的網頁（網址開頭是 script.google.com）。公司內部的體驗電腦如果打不開，請洽講師。": "The claim page is hosted by Google (its address starts with script.google.com). If a classroom computer can't open it, ask your instructor.",
   "領取體驗帳號": "Get a trial account",
   "輸入課程上拿到的課程代號，就能領到一組 moonland.ai 一次性體驗帳號。": "Enter the course code from your class to get a one-time moonland.ai trial account.",
   "課程代號": "Course code",
