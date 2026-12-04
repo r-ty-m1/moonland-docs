@@ -40,7 +40,8 @@ const WHO = 'ml-editor-demo-user';
 const ROLES = { owner: '主管理員', editor: '編輯者' };
 const OUTSIDER = { no: 'A0003', name: '陳大同' };   // 示範「登入了但不在名單上」的同事
 const LEVELS = ['', '新手', '進階', '團隊'];
-const ICON_CHOICES = ['rocket', 'coin', 'key', 'grid', 'chat', 'image', 'video', 'flask', 'music', 'planet', 'sparkles', 'layers', 'users', 'shield', 'help', 'history', 'mail', 'message', 'globe', 'clock'];
+const ICON_CHOICES = ['rocket', 'coin', 'key', 'grid', 'chat', 'image', 'video', 'flask', 'music', 'planet', 'sparkles', 'layers', 'users', 'shield', 'help', 'history', 'mail', 'message', 'globe', 'clock',
+  'book', 'bulb', 'wand', 'palette', 'camera', 'film', 'mic', 'code', 'folder', 'briefcase', 'chart', 'sliders', 'bell', 'inbox', 'calendar', 'user', 'school', 'lock', 'card', 'gift', 'heart', 'star', 'target', 'map', 'link', 'download'];
 const app = document.getElementById('app');
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const now = () => new Date().toISOString();
@@ -582,7 +583,7 @@ function viewEdit() {
         <label class="ed-f"><span>標籤<small>選填，例如「新手」</small></span><input name="tag" maxlength="8" value="${esc(d.tag)}"></label>
         ${d.groups ? '' : `<label class="ed-f"><span>程度</span><select name="level">${LEVELS.map((l) => `<option value="${l}"${l === d.level ? ' selected' : ''}>${l || '不標示'}</option>`).join('')}</select></label>
         <label class="ed-f"><span>閱讀時間<small>分鐘，選填</small></span><input name="minutes" type="number" min="1" max="60" inputmode="numeric" value="${esc(d.minutes)}"></label>`}
-        ${top || d.groups ? `<fieldset class="ed-f wide"><legend>目錄圖示</legend><div class="ed-icons">${ICON_CHOICES.map((k) => `<label class="ed-icon" title="${k}"><input type="radio" name="icon" value="${k}"${k === d.icon ? ' checked' : ''}>${ic(k)}<span class="vh">${k}</span></label>`).join('')}</div></fieldset>` : ''}
+        <fieldset class="ed-f wide"><legend>${top || d.groups ? '目錄圖示<small>也會顯示在標題左邊</small>' : '標頭圖示<small>選填，選了會顯示在文章標題左邊</small>'}</legend><div class="ed-icons">${top || d.groups ? '' : `<label class="ed-icon ed-icon-none" title="不顯示圖示"><input type="radio" name="icon" value=""${!d.icon ? ' checked' : ''}><span>無</span></label>`}${ICON_CHOICES.map((k) => `<label class="ed-icon" title="${k}"><input type="radio" name="icon" value="${k}"${k === d.icon ? ' checked' : ''}>${ic(k)}<span class="vh">${k}</span></label>`).join('')}</div></fieldset>
         ${d.groups ? `<fieldset class="ed-f wide"><legend>分類裡的小標<small>頁面依小標分組；只有一組時可以不寫</small></legend>
           <div class="ed-groups">${d.groups.map((g, gi) => `<div class="ed-group"><input name="g${gi}" maxlength="20" value="${esc(g.g)}" aria-label="第 ${gi + 1} 組小標" placeholder="（沒有小標）"><small>${g.n} 頁</small>
             <button type="button" class="icon-btn sm" data-act="del-group" data-gi="${gi}" aria-label="刪除第 ${gi + 1} 組" title="${g.n ? '這組還有頁面，不能刪除' : '刪除這組'}"${g.n || d.groups.length === 1 ? ' disabled' : ''}>${ic('trash')}</button></div>`).join('')}
@@ -659,8 +660,9 @@ function paintPreview() {
   if (d.tool) chips.push(`<span class="chip">使用${esc(d.tool)}</span>`);
   String(d.models || '').split(/[,，、]/).map((m) => m.trim()).filter(Boolean).forEach((m) => chips.push(`<span class="chip">${esc(m)}</span>`));
   if (d.minutes) chips.push(`<span class="chip">${ic('clock', 'ic sm')}約 ${esc(d.minutes)} 分鐘</span>`);
-  const head = d.groups
-    ? `<div class="cat-head"><span class="cat-icon">${ic(d.icon || 'folder')}</span><h1>${esc(d.t || '（還沒有標題）')}</h1>${tagHtml(d.tag)}</div>`
+  const hIcon = d.groups ? d.icon || 'folder' : d.icon && ICONS[d.icon] ? d.icon : '';
+  const head = hIcon
+    ? `<div class="cat-head"><span class="cat-icon">${ic(hIcon)}</span><h1>${esc(d.t || '（還沒有標題）')}</h1>${d.groups ? tagHtml(d.tag) : ''}</div>`
     : `<h1>${esc(d.t || '（還沒有標題）')}</h1>`;
   let list = '';
   if (d.groups) {
@@ -1415,6 +1417,7 @@ function viewHelp() {
     ${sec('3. 編輯一篇文章', `<ol>
       <li>右邊的預覽點任何一段，左邊語法就會跳到那一段並選起來；在語法裡移動游標，預覽也會標出對應的那一段。</li>
       <li>填<b>標題</b>（必填）與<b>摘要</b>（一兩句話，會出現在搜尋結果）。</li>
+      <li><b>標頭圖示</b>（選填）：選了會顯示在文章標題左邊，選「無」就不顯示。直接列在目錄上的頁面和分類，這裡是「目錄圖示」，左側目錄和標題左邊都會用到。</li>
       <li>內文用上方工具列插入格式：小標題、粗體、連結、清單、步驟、提示框、注意框、表格、提示詞、圖片、前後比較、並排。</li>
       <li>右邊（手機上切到「預覽」）就是讀者會看到的樣子。</li>
       <li>按<b>儲存</b>（或 Ctrl+S），說明中心馬上就會更新。還沒儲存就離開，會先問你。</li>

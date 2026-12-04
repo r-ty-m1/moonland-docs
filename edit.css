@@ -584,3 +584,5 @@ a.ed-btn { text-decoration: none; }
 .ed-m-del { color: var(--danger, #d64545); }
 .ed-m-del:hover:not(:disabled) { border-color: var(--danger, #d64545); }
 .ed-m:has([data-msel]:checked) { border-color: var(--danger, #d64545); }
+.ed-icon-none span { font-size: 0.8125rem; color: var(--muted); }
+.ed-icon-none:has(input:checked) span { color: var(--brand-ic); }

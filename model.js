@@ -91,6 +91,8 @@
       if (models.length) a.models = models;
       if (p.tool) a.tool = p.tool;
       if (+p.thumb) a.thumb = +p.thumb;
+      // 標頭圖示（2026-12-04）：文章標題左邊的圖示；分類裡的文章選填，直接列在目錄上的文章用目錄圖示
+      if (p.icon) a.icon = p.icon;
       a.body = `\n${p.body || ''}\n`;
       return a;
     };

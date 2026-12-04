@@ -202,8 +202,10 @@ function articleList(c) {
 function articleView(id) {
   const a = ARTICLES[id];
   const c = CATS[id];
-  const head = c
-    ? `<div class="cat-head"><span class="cat-icon">${ic(c.icon)}</span><h1>${esc(a.t)}</h1></div>`
+  // 標頭圖示：分類用分類圖示；文章有選圖示（編輯後台的「標頭圖示」或目錄圖示）就顯示在標題左邊（2026-12-04）
+  const icon = c ? c.icon : (a.icon && ICONS[a.icon] ? a.icon : '');
+  const head = icon
+    ? `<div class="cat-head"><span class="cat-icon">${ic(icon)}</span><h1>${esc(a.t)}</h1></div>`
     : `<h1>${esc(a.t)}</h1>`;
   const notYet = a.untranslated ? `<div class="callout note">${T('這篇還沒有英文版，以下先顯示中文內容。')}</div>` : '';
   return `${crumb(id)}${head}${metaHtml(a)}${a.d ? `<p class="lead">${esc(a.d)}</p>` : ''}${notYet}
