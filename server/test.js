@@ -143,6 +143,15 @@ assert.match(fs.readFileSync(path.join(ROOT, 'script.js'), 'utf8'), /if \(VIEWS\
   assert.ok(gs.PAGE_HTML.includes('__COURSE__') && gs.PAGE_HTML.includes('claimFromPage'), '領取頁要能帶入代號並呼叫 claimFromPage');
   // 領取頁的原始檔是 trial-apps-script/page.html：改了要跑 node tools/build-trial-page.js 寫進 Code.gs
   assert.equal(require('child_process').spawnSync(process.execPath, [path.join(ROOT, 'tools/build-trial-page.js'), '--check']).status, 0, 'Code.gs 的領取頁不是最新的：請執行 node tools/build-trial-page.js');
+  // Github版的「新」「更新」標記（2026-12-04）：跟上一次推送比；文章都沒變就沿用上一批
+  {
+    const { pushMarks } = require(path.join(ROOT, 'tools/build-static.js'));
+    const prev = { zh: { a: { t: 'A', body: 'x' }, b: { t: 'B', body: 'y' } }, en: { a: { t: 'A', body: 'x' } }, marks: { at: '2026-12-01', zh: { b: 'upd' }, en: {} } };
+    const m = pushMarks({ a: { t: 'A', body: 'x' }, b: { t: 'B', body: 'y2' }, c: { t: 'C', body: 'z' } }, { a: { t: 'A2', body: 'x' }, b: { t: 'B', body: 'y' } }, prev, '2026-12-04');
+    assert.deepEqual(m, { at: '2026-12-04', zh: { b: 'upd', c: 'new' }, en: { a: 'upd', b: 'upd' } }, '標記：新增、改過、英文第一次公開');
+    assert.deepEqual(pushMarks(prev.zh, prev.en, prev, '2026-12-04'), prev.marks, '標記：文章都沒變要沿用上一批');
+    assert.equal(pushMarks(prev.zh, prev.en, null, '2026-12-04'), null, '標記：沒有上一次推送就不加');
+  }
   // 狀態列（第 7 列）時間到了不會自己變：打開試算表、每小時都要能整批更新（2026-12-01）
   sheet.getRange(6, 2).setValue(false);
   sheet.getRange(7, 2).setValue('共 3 組，已領 3 組｜還沒開始（開始時間到了才能領）');

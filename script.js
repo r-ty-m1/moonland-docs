@@ -118,18 +118,30 @@ function toggleToc(open) {
 // 「付費」（登月幣）用紫色，和一般標籤（新手等）分開
 const PAID = '付費';
 const tagHtml = (tag) => (tag ? `<span class="tag${tag === PAID ? ' paid' : ''}">${esc(T(tag))}</span>` : '');
+// 「新」「更新」標記（2026-12-04）：只有 Github版有，打包時跟上一次推送比出來的（tools/build-static.js 的 pushMarks），
+// 下一次推送換成下一批；公司網站沒有這份資料，不顯示。英文版：有英文的頁面看英文的標記，還沒翻譯的看中文的
+const MARKS = window.PUSH_MARKS || null;
+function markOf(id) {
+  if (!MARKS) return '';
+  const e = EN_ARTICLES[id];
+  return ((LANG === 'en' && e && e.body ? MARKS.en : MARKS.zh) || {})[id] || '';
+}
+const MARK_TXT = { new: '新', upd: '更新' };
+const markHtml = (id) => { const m = markOf(id); return m ? `<span class="tag mark-${m}">${esc(T(MARK_TXT[m]))}</span>` : ''; };
 
 function navRow(r) {
   if (!r.groups) {
-    return `<a class="nav-row" href="#${r.id}" data-id="${r.id}">${ic(r.icon)}<span class="lbl">${esc(PAGES[r.id].n)}</span>${tagHtml(r.tag)}</a>`;
+    return `<a class="nav-row" href="#${r.id}" data-id="${r.id}">${ic(r.icon)}<span class="lbl">${esc(PAGES[r.id].n)}</span>${tagHtml(r.tag)}${markHtml(r.id)}</a>`;
   }
   const many = r.groups.length > 1;
   const kids = r.groups.map((g) =>
     (many && g.g ? `<div class="sub-label${g.items.some((x) => x[2] === PAID) ? ' paid' : ''}">${esc(g.g)}</div>` : '') +
-    g.items.map(([id, n, tag]) => `<a class="nav-child" href="#${id}" data-id="${id}"><span>${esc(n)}</span>${tagHtml(tag)}</a>`).join('')
+    g.items.map(([id, n, tag]) => `<a class="nav-child" href="#${id}" data-id="${id}"><span>${esc(n)}</span>${tagHtml(tag)}${markHtml(id)}</a>`).join('')
   ).join('');
+  // 分類裡有標記的文章：分類列加一個小圓點，收合時也看得到
+  const marked = markOf(r.id) || r.groups.some((g) => g.items.some((x) => markOf(x[0])));
   return `<div class="nav-cat" data-cat="${r.id}">
-    <div class="nav-row cat-row">
+    <div class="nav-row cat-row${marked ? ' has-mark' : ''}">
       <a class="cat-link" href="#${r.id}" data-id="${r.id}">${ic(r.icon)}<span class="lbl">${esc(r.t)}</span>${tagHtml(r.tag)}</a>
       <button class="cat-toggle" type="button" aria-expanded="false" aria-label="${esc(T('展開{x}', { x: r.t }))}">${ic('chev', 'ic chev')}</button>
     </div>
@@ -182,8 +194,10 @@ const card = (href, icon, title, desc, tag) => {
   return `<a class="card${src ? ' has-thumb' : ''}" href="${href}">${src ? `<span class="thumb"><img src="${src}" alt="" loading="lazy" decoding="async"></span>` : ''}<span class="card-t"><span class="tile">${ic(icon)}</span><b>${esc(title)}${tagHtml(tag)}</b></span><span class="d">${esc(desc)}</span></a>`;
 };
 
-function metaHtml(a) {
+function metaHtml(a, id) {
   const chips = [];
+  const m = id ? markOf(id) : '';
+  if (m) chips.push(`<span class="chip mark-${m}">${esc(m === 'new' ? T('新文章') : T('{d} 更新', { d: MARKS.at || '' }))}</span>`);
   if (a.level) chips.push(`<span class="chip${a.level === '新手' ? ' brand' : ''}">${esc(T(a.level))}</span>`);
   if (a.tool) chips.push(`<span class="chip">${esc(T('使用{x}', { x: T(a.tool) }))}</span>`);
   (a.models || []).forEach((m) => chips.push(`<span class="chip">${esc(m)}</span>`));
@@ -195,7 +209,7 @@ function articleList(c) {
   return c.groups.map((g, i) => `<h2 id="g${i}">${esc(g.g || T('這個分類的文章'))}${g.items.some((x) => x[2] === PAID) ? ` <span class="chip paid">${T(PAID)}</span>` : ''}</h2><div class="list">` +
     g.items.map(([aid, n, tag]) => {
       const a = ARTICLES[aid] || {};
-      return `<a class="list-row" href="#${aid}"><span class="list-t"><b>${esc(a.t || n)}</b>${a.d ? `<small>${esc(a.d)}</small>` : ''}</span>${tag ? `<span class="chip ${tag === PAID ? 'paid' : 'brand'}">${esc(T(tag))}</span>` : ''}${ic('chev', 'ic chev')}</a>`;
+      return `<a class="list-row" href="#${aid}"><span class="list-t"><b>${esc(a.t || n)}${markHtml(aid)}</b>${a.d ? `<small>${esc(a.d)}</small>` : ''}</span>${tag ? `<span class="chip ${tag === PAID ? 'paid' : 'brand'}">${esc(T(tag))}</span>` : ''}${ic('chev', 'ic chev')}</a>`;
     }).join('') + `</div>`).join('');
 }
 
@@ -208,7 +222,7 @@ function articleView(id) {
     ? `<div class="cat-head"><span class="cat-icon">${ic(icon)}</span><h1>${esc(a.t)}</h1></div>`
     : `<h1>${esc(a.t)}</h1>`;
   const notYet = a.untranslated ? `<div class="callout note">${T('這篇還沒有英文版，以下先顯示中文內容。')}</div>` : '';
-  return `${crumb(id)}${head}${metaHtml(a)}${a.d ? `<p class="lead">${esc(a.d)}</p>` : ''}${notYet}
+  return `${crumb(id)}${head}${metaHtml(a, id)}${a.d ? `<p class="lead">${esc(a.d)}</p>` : ''}${notYet}
     <div class="prose"${a.untranslated ? ' lang="zh-Hant-TW"' : ''}>${renderMarkup(a.body)}</div>
     ${c ? articleList(c) : ''}`;
 }

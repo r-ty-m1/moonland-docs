@@ -357,6 +357,11 @@ a.nav-row[aria-current="page"] .ic, .cat-row.cur .cat-link .ic, .cat-row.in .cat
 /* 付費（登月幣）：紫色，比一般標籤醒目 */
 .chip.paid, .tag.paid { border: 1px solid var(--coin-line); background: var(--coin-soft); color: var(--coin-ink); font-weight: 700; }
 .sub-label.paid { color: var(--coin-ink); font-weight: 700; }
+/* 「新」「更新」標記（只有 Github版有，2026-12-04）：新＝實心綠（和淡綠的「新手」分得開）、更新＝黃；分類列有標記的文章時加小圓點 */
+.tag.mark-new, .chip.mark-new { border-color: transparent; background: var(--brand-ic); color: #04170b; font-weight: 700; }
+.tag.mark-upd, .chip.mark-upd { border-color: transparent; background: var(--warn-soft); color: var(--warn-ink); font-weight: 700; }
+.list-row .list-t b .tag { display: inline-block; margin-left: 8px; vertical-align: 0.1em; }
+.cat-row.has-mark .lbl::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--brand-ic); vertical-align: 0.15em; }
 /* {{最常用}}：放在標題或表格的模型名稱後面；低調的小字，不用底色和外框 */
 .chip.pick { margin-left: 6px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 0.75rem; font-weight: 500; line-height: 1; letter-spacing: 0; white-space: nowrap; vertical-align: 0.1em; }
 .chip.pick::before { content: "★"; margin-right: 2px; color: var(--brand-ic); }

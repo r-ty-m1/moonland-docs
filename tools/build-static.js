@@ -19,6 +19,7 @@
 //   壓過的檔案存在 ../static-cache，下次只壓新的，所以第二次以後很快
 // - 不連公司網域（2026-11-23 使用者要求）：config.js 的 noServer 設成 true，回饋與吉吉問卷只送 Google 試算表，
 //   閱讀流量不記；成品裡出現公司網址就停止、不推送
+// - 「新」「更新」標記：和上一次推送的成品比，新增或改過的文章在網站上加標記；下一次推送換成下一批（見 pushMarks）
 // - 不含編輯後台、回饋後台、伺服器程式
 // - 讀內容的那一步要在公司網路裡做（打包的電腦連得到公司網站），成品本身不連公司
 //
@@ -219,6 +220,38 @@ function prepareOut() {
 const write = (rel, data) => { const f = path.join(OUT, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
 const shortHash = (buf) => crypto.createHash('sha256').update(buf).digest('hex').slice(0, 10);
 
+// ---------- 6. 「新」「更新」標記（2026-12-04 使用者要求） ----------
+// 每次推上 Github版，跟上一次推送的成品比：新增的文章標「新」、標題／簡介／內文有改的標「更新」，下一次推送換成下一批。
+// 「上一次推送」＝輸出資料夾 git 的 HEAD（推送成功後 HEAD 就是線上那一版），所以只打包不推送、重跑幾次結果都一樣。
+// 文章都沒變（例如只改了程式）就沿用上一批標記，不會因為多推一次就把標記清掉。
+// 中文、英文分開算：英文頁第一次公開，原本有中文頁的算「更新」（英文讀者原本看的是中文），整篇是新的才算「新」。
+const markSig = (a) => (a ? JSON.stringify([a.t || '', a.d || '', a.body || '']) : '');
+function lastPushed() {
+  let js;
+  try { js = execFileSync('git', ['show', 'HEAD:content.js'], { cwd: OUT, encoding: 'utf8', maxBuffer: 1024 * 1048576, stdio: ['ignore', 'pipe', 'ignore'] }); }
+  catch { return null; }   // 還沒推送過（或不是 git repo）：沒有可以比的，不加標記
+  const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(js, ctx, { filename: 'HEAD:content.js' });
+  return { zh: ctx.ARTICLES || {}, en: ctx.ARTICLES_EN || {}, marks: ctx.PUSH_MARKS || null };
+}
+function pushMarks(zhNow, enNow, prev, today) {
+  if (!prev) return null;
+  const zh = {}, en = {};
+  for (const [id, a] of Object.entries(zhNow)) {
+    if (!prev.zh[id]) zh[id] = 'new';
+    else if (markSig(prev.zh[id]) !== markSig(a)) zh[id] = 'upd';
+  }
+  for (const [id, a] of Object.entries(enNow || {})) {
+    if (!a || !a.body) continue;
+    const p = prev.en[id];
+    if (!p || !p.body) en[id] = prev.zh[id] ? 'upd' : 'new';
+    else if (markSig(p) !== markSig(a)) en[id] = 'upd';
+  }
+  if (!Object.keys(zh).length && !Object.keys(en).length) return prev.marks || { at: '', zh: {}, en: {} };   // 文章都沒變：沿用上一批
+  return { at: today, zh, en };
+}
+const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 function git(a) { return execFileSync('git', a, { cwd: OUT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
 
 async function main() {
@@ -258,8 +291,23 @@ async function main() {
   for (const [n, rel] of results) media[n] = [rel, MEDIA[n][1]];
   if (stats.noTool.size) warn(`找不到 ffmpeg（${[...stats.noTool].join('、')}），這些檔案用原檔。裝好 ffmpeg 再跑一次就會壓縮`);
 
+  // 「新」「更新」標記：跟上一次推送的成品比
+  const marks = pushMarks(ARTICLES, ARTICLES_EN, lastPushed(), localDate());
+  if (!marks) log('「新」「更新」標記：找不到上一次推送的成品，這次不加標記（下一次推送開始會有）');
+  else if (!marks.at) log('「新」「更新」標記：文章和上一次推送的一樣，目前沒有標記');
+  else {
+    const name = (id) => (ARTICLES[id] && ARTICLES[id].t) || id;
+    const list = (o, k) => Object.keys(o).filter((id) => o[id] === k).map(name);
+    const z = marks.zh || {}, e = marks.en || {};
+    log(`「新」「更新」標記（${marks.at}）：中文 新 ${list(z, 'new').length} 篇、更新 ${list(z, 'upd').length} 篇；英文 新 ${list(e, 'new').length} 篇、更新 ${list(e, 'upd').length} 篇`);
+    if (list(z, 'new').length) log(`  中文 新：${list(z, 'new').join('、')}`);
+    if (list(z, 'upd').length) log(`  中文 更新：${list(z, 'upd').join('、')}`);
+    if (Object.keys(e).length) log(`  英文：${Object.keys(e).map((id) => `${name(id)}（${e[id] === 'new' ? '新' : '更新'}）`).join('、')}`);
+  }
+
   // content.js：只放用到的媒體
   const out = { ...data, MEDIA: media };
+  if (marks) out.PUSH_MARKS = marks;
   const contentJs = `// 由 tools/build-static.js 產生${rev ? `（公司網站內容版本 ${rev}）` : ''}，不要手動改\n` +
     Object.entries(out).map(([k, v]) => `window.${k}=${JSON.stringify(v)};`).join('\n') + '\n';
   write('content.js', contentJs);
@@ -321,4 +369,5 @@ ${rev ? `- 內容版本：${rev}（打包時間看 git 紀錄）` : '- 打包時
   log(`已推送：${git(['log', '--oneline', '-1'])}`);
 }
 
-main().catch((e) => { console.error(`✗ ${e.message}`); process.exit(1); });
+if (require.main === module) main().catch((e) => { console.error(`✗ ${e.message}`); process.exit(1); });
+module.exports = { pushMarks };   // 給 server/test.js 測標記規則
