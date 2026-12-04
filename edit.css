@@ -586,3 +586,9 @@ a.ed-btn { text-decoration: none; }
 .ed-m:has([data-msel]:checked) { border-color: var(--danger, #d64545); }
 .ed-icon-none span { font-size: 0.8125rem; color: var(--muted); }
 .ed-icon-none:has(input:checked) span { color: var(--brand-ic); }
+/* 圖示挑選區（收合） */
+.ed-iconbox summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ed-iconbox summary small { color: var(--muted); font-size: 0.75rem; }
+.ed-icon-now { display: inline-flex; align-items: center; gap: 6px; color: var(--brand-ic); }
+.ed-icon-now b { font-weight: 500; color: var(--fg); }
+.ed-iconbox[open] .ed-icons { padding-top: 4px; }

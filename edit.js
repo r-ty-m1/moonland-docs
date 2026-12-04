@@ -40,6 +40,9 @@ const WHO = 'ml-editor-demo-user';
 const ROLES = { owner: '主管理員', editor: '編輯者' };
 const OUTSIDER = { no: 'A0003', name: '陳大同' };   // 示範「登入了但不在名單上」的同事
 const LEVELS = ['', '新手', '進階', '團隊'];
+// 圖示挑選區預設收合（2026-12-04 使用者要求，不要佔編輯畫面），摘要列顯示目前選的圖示
+const ICON_ZH = { rocket: '火箭', coin: '錢幣', key: '鑰匙', grid: '格子', chat: '對話', image: '圖片', video: '影片', flask: '燒瓶', music: '音樂', planet: '星球', sparkles: '星光', layers: '圖層', users: '多人', shield: '盾牌', help: '問號', history: '紀錄', mail: '信件', message: '訊息', globe: '地球', clock: '時鐘', book: '書本', bulb: '燈泡', wand: '魔術棒', palette: '調色盤', camera: '相機', film: '底片', mic: '麥克風', code: '程式', folder: '資料夾', briefcase: '公事包', chart: '長條圖', sliders: '調整', bell: '鈴鐺', inbox: '收件匣', calendar: '日曆', user: '個人', school: '學校', lock: '鎖', card: '信用卡', gift: '禮物', heart: '愛心', star: '星星', target: '目標', map: '地圖', link: '連結', download: '下載' };
+const iconNow = (k) => (k && ICONS[k] ? `${ic(k)}<b>${ICON_ZH[k] || k}</b>` : '<b>無</b>');
 const ICON_CHOICES = ['rocket', 'coin', 'key', 'grid', 'chat', 'image', 'video', 'flask', 'music', 'planet', 'sparkles', 'layers', 'users', 'shield', 'help', 'history', 'mail', 'message', 'globe', 'clock',
   'book', 'bulb', 'wand', 'palette', 'camera', 'film', 'mic', 'code', 'folder', 'briefcase', 'chart', 'sliders', 'bell', 'inbox', 'calendar', 'user', 'school', 'lock', 'card', 'gift', 'heart', 'star', 'target', 'map', 'link', 'download'];
 const app = document.getElementById('app');
@@ -583,7 +586,7 @@ function viewEdit() {
         <label class="ed-f"><span>標籤<small>選填，例如「新手」</small></span><input name="tag" maxlength="8" value="${esc(d.tag)}"></label>
         ${d.groups ? '' : `<label class="ed-f"><span>程度</span><select name="level">${LEVELS.map((l) => `<option value="${l}"${l === d.level ? ' selected' : ''}>${l || '不標示'}</option>`).join('')}</select></label>
         <label class="ed-f"><span>閱讀時間<small>分鐘，選填</small></span><input name="minutes" type="number" min="1" max="60" inputmode="numeric" value="${esc(d.minutes)}"></label>`}
-        <fieldset class="ed-f wide"><legend>${top || d.groups ? '目錄圖示<small>也會顯示在標題左邊</small>' : '標頭圖示<small>選填，選了會顯示在文章標題左邊</small>'}</legend><div class="ed-icons">${top || d.groups ? '' : `<label class="ed-icon ed-icon-none" title="不顯示圖示"><input type="radio" name="icon" value=""${!d.icon ? ' checked' : ''}><span>無</span></label>`}${ICON_CHOICES.map((k) => `<label class="ed-icon" title="${k}"><input type="radio" name="icon" value="${k}"${k === d.icon ? ' checked' : ''}>${ic(k)}<span class="vh">${k}</span></label>`).join('')}</div></fieldset>
+        <details class="ed-more ed-iconbox wide"><summary>${top || d.groups ? '目錄圖示' : '標頭圖示'}：<span class="ed-icon-now">${iconNow(d.icon)}</span><small>${top || d.groups ? '也會顯示在標題左邊' : '選填，選了會顯示在文章標題左邊'}・點這裡展開挑選</small></summary><div class="ed-icons">${top || d.groups ? '' : `<label class="ed-icon ed-icon-none" title="不顯示圖示"><input type="radio" name="icon" value=""${!d.icon ? ' checked' : ''}><span>無</span></label>`}${ICON_CHOICES.map((k) => `<label class="ed-icon" title="${ICON_ZH[k] || k}"><input type="radio" name="icon" value="${k}"${k === d.icon ? ' checked' : ''}>${ic(k)}<span class="vh">${ICON_ZH[k] || k}</span></label>`).join('')}</div></details>
         ${d.groups ? `<fieldset class="ed-f wide"><legend>分類裡的小標<small>頁面依小標分組；只有一組時可以不寫</small></legend>
           <div class="ed-groups">${d.groups.map((g, gi) => `<div class="ed-group"><input name="g${gi}" maxlength="20" value="${esc(g.g)}" aria-label="第 ${gi + 1} 組小標" placeholder="（沒有小標）"><small>${g.n} 頁</small>
             <button type="button" class="icon-btn sm" data-act="del-group" data-gi="${gi}" aria-label="刪除第 ${gi + 1} 組" title="${g.n ? '這組還有頁面，不能刪除' : '刪除這組'}"${g.n || d.groups.length === 1 ? ' disabled' : ''}>${ic('trash')}</button></div>`).join('')}
@@ -2437,7 +2440,10 @@ app.addEventListener('input', (e) => {
 app.addEventListener('change', (e) => {
   const f = e.target.form;
   if (f && f.id === 'boardForm' && e.target.name === 'kind') { f.querySelectorAll('[data-not-notice]').forEach((x) => { x.hidden = e.target.value === 'notice'; }); return; }
-  if (f && f.id === 'pageForm') { setDirty(true); readForm(f); paintPreview(); return; }
+  if (f && f.id === 'pageForm') {
+    if (e.target.name === 'icon') { const now = f.querySelector('.ed-icon-now'); if (now) now.innerHTML = iconNow(e.target.value); }
+    setDirty(true); readForm(f); paintPreview(); return;
+  }
   const pk = e.target.dataset.pick, pa = e.target.dataset.pickAll;
   if (pk) { picked[pk][e.target.checked ? 'add' : 'delete'](e.target.value); syncPick(pk); return; }
   if (pa) {
