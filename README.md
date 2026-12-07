@@ -59,7 +59,7 @@
 
 2026-11-23 加回（2026-10-30 曾移除，舊版在 git 標籤 `english-version`）。預設中文，右上角「EN」切換（手機也在右上角），網址加 `?lang=en` 直接開英文，選擇記在 `localStorage ml-lang`。
 
-- **名稱照 moonland.ai 本站英文版**：點數 Points、登月幣 Coins、交談 Chat、主題 Topics（2026-11-25 前叫實驗室 Lab）、剪輯 Montages、藍圖 Blueprints、社群藝廊 Gallery…。對照表在 `data/en/terms.json`（更新方法見 `tools/moonland-terms.js` 開頭：在瀏覽器打開本站、貼到主控台執行）。`server/test.js` 會擋下英文裡的舊說法（credits、Moon Coins）。
+- **名稱照 moonland.ai 本站英文版**：Credit／Credits、Gem／Gems（中文也寫 Credit、Gem，不寫點數、登月幣）、交談 Chat、主題 Topics（2026-11-25 前叫實驗室 Lab）、剪輯 Montages、藍圖 Blueprints、社群藝廊 Gallery…。對照表在 `data/en/terms.json`（更新方法見 `tools/moonland-terms.js` 開頭：在瀏覽器打開本站、貼到主控台執行）。`server/test.js` 會擋下英文裡的舊說法（Points、Coins、Moon Coins）。
 - **介面文字**：程式裡的中文包 `T()`，英文對照在 `data/en/ui.js`（`UI_EN`，查不到就顯示中文）。
 - **文章的英文**：存在編輯後台每頁的「English」（`content.json` 頁面的 `en: { t, n, d, body, draft, src }`；大分類 `sections[].en`、小標 `groups[].en`）。說明中心只顯示公開的英文（`content.js` 的 `ARTICLES_EN`），還沒有英文或英文是草稿的頁面顯示中文並提示。
 - **英文待更新**：`en.src` 是翻譯時中文的簽章（`model.js` 的 `zhSig`），中文之後改過就和現在不同，後台標「EN 待更新」；改好英文時勾「英文已經對照目前的中文更新好了」再存。

@@ -115,7 +115,7 @@ function toggleToc(open) {
   tocBtn.setAttribute('aria-expanded', open);
   if (open) { const on = toc.querySelector('a.on') || toc.querySelector('a'); if (on) on.focus({ preventScroll: true }); }
 }
-// 「付費」（登月幣）用紫色，和一般標籤（新手等）分開
+// 「付費」（Gem）用紫色，和一般標籤（新手等）分開
 const PAID = '付費';
 const tagHtml = (tag) => (tag ? `<span class="tag${tag === PAID ? ' paid' : ''}">${esc(T(tag))}</span>` : '');
 // 「新」「更新」標記（2026-12-04）：只有 Github版有，打包時跟上一次推送比出來的（tools/build-static.js 的 pushMarks），
@@ -239,15 +239,15 @@ const VIEWS = {
       <div class="eyebrow">${T('MOONLAND.AI 說明中心')}</div>
       <h1><span class="seg">${T('從第一張圖到團隊管理，')}</span><span class="seg">${T('<em>所有操作</em>都查得到')}</span></h1>
       <p>${T('交談、圖片、影片、音樂、主題與團隊後台的官方教學。不知道從哪裡開始？直接搜尋你想做的事。')}</p>
-      <button class="hero-search" type="button" data-open-search>${ic('search')}<span class="sp-text">${T('例如：換衣服、頭尾幀、ControlNet、點數')}</span><kbd>Ctrl K</kbd></button>
-      <div class="popular">${T('熱門：')}<a href="#chat-prompts">${T('提示詞寫法')}</a><a href="#outfit">${T('人物換衣')}</a><a href="#v-i2v">${T('圖片生成影片')}</a><a href="#v-mimic">${T('動作模仿')}</a><a href="#credits">${T('點數怎麼算')}</a></div>
+      <button class="hero-search" type="button" data-open-search>${ic('search')}<span class="sp-text">${T('例如：換衣服、頭尾幀、ControlNet、Credit')}</span><kbd>Ctrl K</kbd></button>
+      <div class="popular">${T('熱門：')}<a href="#chat-prompts">${T('提示詞寫法')}</a><a href="#outfit">${T('人物換衣')}</a><a href="#v-i2v">${T('圖片生成影片')}</a><a href="#v-mimic">${T('動作模仿')}</a><a href="#credits">${T('Credit 怎麼算')}</a></div>
     </section>
 
     <h2 id="h-path">${T('依你的程度開始')}</h2>
     <div class="grid">
       ${card('#quick-start', 'rocket', T('第一次使用'), T('五分鐘走完登入、用交談生成第一張圖，再把它變成影片。'), T('新手'))}
       ${card('#lab', 'flask', T('想要更多控制'), T('到「主題」用 LoRA、ControlNet、IP-Adapter 精修畫面。'))}
-      ${card('#admin', 'shield', T('管理團隊'), T('管理員六堂課：邀請成員、貼標籤、分配點數。'))}
+      ${card('#admin', 'shield', T('管理團隊'), T('管理員六堂課：邀請成員、貼標籤、分配 Credit。'))}
     </div>
 
     <h2 id="h-tools">${T('創作工具')}</h2>
@@ -271,7 +271,7 @@ const VIEWS = {
     ORDER.filter((k) => ARTICLES[k]).forEach((k) => { const g = PAGES[k].crumb.join(' / '); (groups[g] = groups[g] || []).push(k); });
     const opts = Object.entries(groups).map(([g, ks]) => `<optgroup label="${esc(g)}">${ks.map((k) => `<option value="${k}"${k === fbFrom ? ' selected' : ''}>${esc(PAGES[k].t)}</option>`).join('')}</optgroup>`).join('');
     return `${crumb('feedback')}<div class="cat-head"><span class="cat-icon">${ic('message')}</span><h1>${T('意見回饋')}</h1></div>
-    <p class="lead">${T('照著教學做還是卡住、看完仍然不懂，或有讓說明中心更好的建議，都歡迎告訴我們。帳號、點數等需要即時處理的問題，請改用<a href="#contact">聯絡我們</a>。')}</p>
+    <p class="lead">${T('照著教學做還是卡住、看完仍然不懂，或有讓說明中心更好的建議，都歡迎告訴我們。帳號、Credit 等需要即時處理的問題，請改用<a href="#contact">聯絡我們</a>。')}</p>
     <form class="fb-form" id="fbForm" novalidate>
       <fieldset class="fb-field"><legend>${T('回饋類型')}<small>${T('請選一個')}</small></legend>
         <div class="fb-types">${FB_TYPES.map(([v, t, d]) => `<label class="fb-type"><input type="radio" name="type" value="${v}"${v === 'unclear' && fbFrom ? ' checked' : ''}><span><b>${T(t)}</b><small>${T(d)}</small></span></label>`).join('')}</div>
@@ -353,7 +353,7 @@ function trialCard(r) {
     <div class="trial-k">${T('你的體驗帳號')}<small>${T('課程代號 {c}', { c: esc(r.course) })}</small></div>
     <div class="trial-acc"><code>${esc(r.account)}</code><button type="button" class="trial-copy" data-copy="${esc(r.account)}">${ic('copy')}<span>${T('複製帳號')}</span></button></div>
     <ul class="trial-meta">
-      ${r.points ? `<li>${T('每日 {n} 點（每日點數不累加，00:00 刷新）', { n: Number(r.points).toLocaleString('en-US') })}</li>` : ''}
+      ${r.points ? `<li>${T('每日 {n} Credit（每日 Credit 不累加，00:00 刷新）', { n: Number(r.points).toLocaleString('en-US') })}</li>` : ''}
       <li>${T('可以使用：{a} ～ {b}', { a: trialTime(r.start), b: trialTime(r.end) })}</li>
     </ul>
     <a class="fb-submit trial-go" href="${TRIAL_LOGIN}" target="_blank" rel="noopener">${T('前往 moonland.ai 登入')}${ic('ext')}</a>
@@ -426,7 +426,7 @@ async function trialDraw(r) {
     y += 60 + 20;
     g.font = `400 16px ${sans}`;
     const bullets = [];
-    if (r.points) bullets.push(T('每日 {n} 點（每日點數不累加，00:00 刷新）', { n: Number(r.points).toLocaleString('en-US') }));
+    if (r.points) bullets.push(T('每日 {n} Credit（每日 Credit 不累加，00:00 刷新）', { n: Number(r.points).toLocaleString('en-US') }));
     bullets.push(T('可以使用：{a} ～ {b}', { a: trialTime(r.start), b: trialTime(r.end) }));
     for (const b of bullets) {
       g.font = `400 16px ${sans}`;
@@ -965,7 +965,7 @@ view.addEventListener('click', (e) => { if (e.target.closest('.fb-again')) rende
 // 收件人、主旨、內容都先填好，使用者再按一次傳送。
 // ---------------------------------------------------------
 const SUPPORT_MAIL = 'support@moonland.ai';
-const MAIL_TOPICS = ['使用問題', '教育訓練', '方案與價格', '客製化技術支援', '帳號與點數', '其他'];
+const MAIL_TOPICS = ['使用問題', '教育訓練', '方案與價格', '客製化技術支援', '帳號與 Credit', '其他'];
 const MAIL_MAX = 1500; // 郵件連結太長，部分郵件程式會打不開
 
 function mailForm() {

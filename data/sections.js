@@ -40,8 +40,8 @@ window.SECTIONS = [
     { id: 'models', t: '模型指南', icon: 'layers',
       groups: [
         { g: '先看這篇', items: [['m-choose', '模型怎麼選', '新手']] },
-        { g: '點數模型', items: [['m-image', '點數圖片模型'], ['m-video', '點數影片模型'], ['m-music', '點數音樂模型'], ['m-3d', '點數 3D 模型']] },
-        { g: '登月幣模型', items: [['credit-image', '登月幣圖片模型', '付費'], ['credit-video', '登月幣影片模型', '付費'], ['credit-music', '登月幣音樂模型', '付費'], ['credit-3d', '登月幣 3D 模型', '付費']] },
+        { g: 'Credit 模型', items: [['m-image', 'Credit 圖片模型'], ['m-video', 'Credit 影片模型'], ['m-music', 'Credit 音樂模型'], ['m-3d', 'Credit 3D 模型']] },
+        { g: 'Gem 模型', items: [['credit-image', 'Gem 圖片模型', '付費'], ['credit-video', 'Gem 影片模型', '付費'], ['credit-music', 'Gem 音樂模型', '付費'], ['credit-3d', 'Gem 3D 模型', '付費']] },
       ] },
   ] },
   { label: '團隊管理', rows: [
@@ -50,7 +50,7 @@ window.SECTIONS = [
       groups: [{ g: '', items: [['team-login', '團隊註冊與登入'], ['projects', '專案管理']] }] },
     { id: 'admin', t: '管理員課程', icon: 'shield',
       d: '給團隊管理員的六堂課，依序從系統導覽走到成員資訊檢視。',
-      groups: [{ g: '', items: [['admin-1', '1｜系統導覽與標籤準備'], ['admin-2', '2｜邀請成員'], ['admin-3', '3｜用標籤分組'], ['admin-4', '4｜點數與登月幣分配'], ['admin-5', '5｜帳號狀態管理'], ['admin-6', '6｜查看成員資訊']] }] },
+      groups: [{ g: '', items: [['admin-1', '1｜系統導覽與標籤準備'], ['admin-2', '2｜邀請成員'], ['admin-3', '3｜用標籤分組'], ['admin-4', '4｜Credit 與 Gem 分配'], ['admin-5', '5｜帳號狀態管理'], ['admin-6', '6｜查看成員資訊']] }] },
   ] },
   { label: '支援', rows: [
     { id: 'faq', icon: 'help' },

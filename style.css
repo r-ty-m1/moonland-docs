@@ -27,7 +27,7 @@
   --warn-soft: rgba(255, 185, 0, 0.12);   /* 平台 warning #ffb900 */
   --warn-ink: #ffc933;
   --warn-line: rgba(255, 185, 0, 0.4);
-  /* 登月幣：和平台的月亮標籤一樣，字用 coin #c27aff，底用 coin 的 15% 透明、沒有外框
+  /* Gem：和平台的月亮標籤一樣，字用 coin #c27aff，底用 coin 的 15% 透明、沒有外框
      （平台的 coin-foreground #350e53 是「實心紫底上的字」，這裡用不到） */
   --coin-soft: rgba(194, 122, 255, 0.15);
   --coin-ink: #c27aff;
@@ -354,7 +354,7 @@ a.nav-row[aria-current="page"] .ic, .cat-row.cur .cat-link .ic, .cat-row.in .cat
 }
 .chip.brand { border-color: transparent; background: var(--accent-soft); color: var(--accent-ink); }
 .chip.todo { border-color: transparent; background: var(--warn-soft); color: var(--warn-ink); }
-/* 付費（登月幣）：紫色，比一般標籤醒目 */
+/* 付費（Gem）：紫色，比一般標籤醒目 */
 .chip.paid, .tag.paid { border: 1px solid var(--coin-line); background: var(--coin-soft); color: var(--coin-ink); font-weight: 700; }
 .sub-label.paid { color: var(--coin-ink); font-weight: 700; }
 /* 「新」「更新」標記（只有 Github版有，2026-12-04）：新＝實心綠（和淡綠的「新手」分得開）、更新＝黃；分類列有標記的文章時加小圓點 */

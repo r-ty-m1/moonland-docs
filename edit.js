@@ -1416,7 +1416,7 @@ function viewHelp() {
       <li><b>英文草稿</b>：勾選時說明中心切到英文還是顯示中文。AI 翻譯的英文一開始都是草稿，請對照中文看過，沒問題再取消勾選並儲存。</li>
       <li>頁面列表上的標示：<b>EN 草稿</b>（還沒公開）、<b>EN 待更新</b>（中文改過，英文要跟著改）、<b>EN</b>（已公開）。英文改好後勾「英文已經對照目前的中文更新好了」再儲存，就不再標待更新。</li>
       <li>大分類的英文名稱：頁面列表大分類旁的「加英文名稱」。分類裡小標的英文：在那個分類的 English 填。</li>
-      <li><b>功能名稱要和 moonland.ai 英文版一致</b>：點數 Points、登月幣 Coins、交談 Chat、主題 Topics（舊稱實驗室 Lab）、剪輯 Montages、藍圖 Blueprints、社群藝廊 Gallery、素材庫 Library、體驗代碼 Trial code。不要寫 credits 或 Moon Coins。</li></ul>`)}
+      <li><b>功能名稱要和 moonland.ai 英文版一致</b>：Credit／Credits（中文寫 Credit，不寫點數）、Gem／Gems（中文寫 Gem，不寫登月幣）、交談 Chat、主題 Topics（舊稱實驗室 Lab）、剪輯 Montages、藍圖 Blueprints、社群藝廊 Gallery、素材庫 Library、體驗代碼 Trial code。不要寫 Points、Coins 或 Moon Coins。</li></ul>`)}
     ${sec('3. 編輯一篇文章', `<ol>
       <li>右邊的預覽點任何一段，左邊語法就會跳到那一段並選起來；在語法裡移動游標，預覽也會標出對應的那一段。</li>
       <li>填<b>標題</b>（必填）與<b>摘要</b>（一兩句話，會出現在搜尋結果）。</li>
@@ -1482,7 +1482,7 @@ function viewHelp() {
       <p><b>遇到狀況</b></p>
       <ul>
         <li><b>⚠ 發現公司網址，停止打包</b>：有文章貼了 moonshine-studio.net 等公司網址。照畫面列出的頁面，到後台拿掉網址、儲存，再打包一次。<b>對外網站絕不能出現公司網址。</b></li>
-        <li><b>⚠ 找不到要拿掉的段落</b>：有人改了「點數 3D 模型」介紹 3D 範例的文字。網站還能用，請負責程式的人更新 <code>tools/build-static.js</code> 的 <code>STATIC_EDITS</code>。</li>
+        <li><b>⚠ 找不到要拿掉的段落</b>：有人改了「Credit 3D 模型」介紹 3D 範例的文字。網站還能用，請負責程式的人更新 <code>tools/build-static.js</code> 的 <code>STATIC_EDITS</code>。</li>
         <li><b>找不到 ffmpeg</b>：新影片和音樂會用原檔，網站一樣能用，只是比較大。</li>
         <li><b>讀取內容失敗</b>：要在公司網路裡、公司說明中心打得開才能打包。</li>
         <li><b>推送失敗（403、Permission denied）</b>：登入的 GitHub 帳號沒有 MoonShineVFX/moonland-docs-site 的寫入權限，請組織管理員加。</li>

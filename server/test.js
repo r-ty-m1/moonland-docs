@@ -198,6 +198,10 @@ console.log(`✓ ${Object.keys(ARTICLES).length} 篇文章的站內連結都找�
   const seed = enCtx.EN_SEED || { pages: {} };
   const badSeed = Object.entries(seed.pages || {}).filter(([, e]) => OLD_TERMS.test(`${e.t} ${e.n || ''} ${e.d || ''} ${e.body || ''}`)).map(([k]) => k);
   assert.deepEqual(badSeed, [], `英文翻譯還有舊說法（Points、Coins）：${badSeed.join('、')}`);
+  // 中文也跟著平台寫 Credit、Gem（2026-12-07 使用者決定），程式附的中文不能再出現點數、登月幣
+  const zhFiles = ['script.js', 'index.html', 'survey.js', 'admin.js', ...fs.readdirSync(path.join(ROOT, 'data')).filter((f) => f.endsWith('.js')).map((f) => `data/${f}`)];
+  const badZh = zhFiles.filter((f) => /點數|登月幣/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+  assert.deepEqual(badZh, [], `中文還有舊說法（點數、登月幣），請改成 Credit、Gem：${badZh.join('、')}`);
   // 英文翻譯引用的圖片要存在、站內連結要有那一頁（翻譯不能弄丟或改錯編號）
   const enMissing = [];
   for (const [k, e] of Object.entries(seed.pages || {})) {

@@ -370,15 +370,15 @@ function demoEntries() {
   const at = (d, h) => new Date(now - d * day - h * 36e5).toISOString();
   const P = {
     'v-i2v': '圖片生成影片（i2v）', 'chat-prompts': '提示詞寫法', 'v-mimic': '動作模仿（Wan Animate 2／SCAIL 2）',
-    credits: '點數與登月幣', 'admin-4': '管理員 4｜點數與登月幣分配', 'quick-start': '5 分鐘快速入門', outfit: '人物角色換衣',
+    credits: 'Credit 與 Gem', 'admin-4': '管理員 4｜Credit 與 Gem 分配', 'quick-start': '5 分鐘快速入門', outfit: '人物角色換衣',
   };
   const note = (d, h, type, page, message, contact) => ({ id: `demo-n${d}${h}`, demo: true, kind: 'note', at: at(d, h), type, page, pageTitle: P[page] || '', message, contact: contact || '' });
   const out = [
     note(0, 2, 'stuck', 'v-i2v', '照著步驟做，第 3 步上傳圖片後一直轉圈，等了 5 分鐘還是沒有出現影片，網站上沒有寫遇到這種情況要怎麼辦。'),
     note(0, 5, 'unclear', 'v-mimic', 'Wan Animate 2 和 SCAIL 2 的差別看不太懂，什麼情況該選哪一個？可以放兩個的比較影片嗎？'),
     note(1, 1, 'suggest', '', '希望每篇開頭有一段 30 秒的操作影片，比看截圖更快理解。', 'demo@example.com'),
-    note(2, 3, 'unclear', 'credits', '點數和登月幣到底差在哪？什麼功能扣哪一種？'),
-    note(3, 6, 'stuck', 'admin-4', '分配點數給成員後，成員那邊顯示的數字沒有變，不知道是不是要重新登入。'),
+    note(2, 3, 'unclear', 'credits', 'Credit 和 Gem 到底差在哪？什麼功能扣哪一種？'),
+    note(3, 6, 'stuck', 'admin-4', '分配 Credit 給成員後，成員那邊顯示的數字沒有變，不知道是不是要重新登入。'),
     note(5, 2, 'suggest', 'chat-prompts', '提示詞範例可以多一點中文版本，現在大多是英文。'),
     note(9, 4, 'other', 'quick-start', '快速入門寫得很清楚，第一次用就成功生成了，謝謝！'),
   ];
