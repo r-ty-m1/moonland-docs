@@ -41,6 +41,8 @@ const CACHE = path.resolve(opt('--cache', path.join(ROOT, '..', 'static-cache'))
 const FROM_REPO = has('--from-repo');
 const COMPRESS = !has('--no-compress');
 const PUSH = has('--push');
+// --no-mark id,id,...：這些文章這次改了也不標「更新」（特例用，例如只是全站換名稱）
+const NO_MARK = new Set(opt('--no-mark', '').split(',').map((x) => x.trim()).filter(Boolean));
 const MARK = '.ml-static';   // 輸出資料夾裡的記號：有它才敢清空資料夾，避免清錯地方
 
 // 靜態版拿掉 3D 模型時，一併拿掉介紹 3D 範例的段落。
@@ -234,17 +236,19 @@ function lastPushed() {
   vm.runInContext(js, ctx, { filename: 'HEAD:content.js' });
   return { zh: ctx.ARTICLES || {}, en: ctx.ARTICLES_EN || {}, marks: ctx.PUSH_MARKS || null };
 }
-function pushMarks(zhNow, enNow, prev, today) {
+function pushMarks(zhNow, enNow, prev, today, noMark = new Set()) {
   if (!prev) return null;
   const zh = {}, en = {};
   for (const [id, a] of Object.entries(zhNow)) {
     if (!prev.zh[id]) zh[id] = 'new';
+    else if (noMark.has(id)) continue;
     else if (markSig(prev.zh[id]) !== markSig(a)) zh[id] = 'upd';
   }
   for (const [id, a] of Object.entries(enNow || {})) {
     if (!a || !a.body) continue;
     const p = prev.en[id];
     if (!p || !p.body) en[id] = prev.zh[id] ? 'upd' : 'new';
+    else if (noMark.has(id)) continue;
     else if (markSig(p) !== markSig(a)) en[id] = 'upd';
   }
   if (!Object.keys(zh).length && !Object.keys(en).length) return prev.marks || { at: '', zh: {}, en: {} };   // 文章都沒變：沿用上一批
@@ -292,7 +296,8 @@ async function main() {
   if (stats.noTool.size) warn(`找不到 ffmpeg（${[...stats.noTool].join('、')}），這些檔案用原檔。裝好 ffmpeg 再跑一次就會壓縮`);
 
   // 「新」「更新」標記：跟上一次推送的成品比
-  const marks = pushMarks(ARTICLES, ARTICLES_EN, lastPushed(), localDate());
+  const marks = pushMarks(ARTICLES, ARTICLES_EN, lastPushed(), localDate(), NO_MARK);
+  if (NO_MARK.size) log(`「新」「更新」標記：--no-mark 指定 ${NO_MARK.size} 篇改了也不標「更新」`);
   if (!marks) log('「新」「更新」標記：找不到上一次推送的成品，這次不加標記（下一次推送開始會有）');
   else if (!marks.at) log('「新」「更新」標記：文章和上一次推送的一樣，目前沒有標記');
   else {

@@ -151,6 +151,10 @@ assert.match(fs.readFileSync(path.join(ROOT, 'script.js'), 'utf8'), /if \(VIEWS\
     assert.deepEqual(m, { at: '2026-12-04', zh: { b: 'upd', c: 'new' }, en: { a: 'upd', b: 'upd' } }, '標記：新增、改過、英文第一次公開');
     assert.deepEqual(pushMarks(prev.zh, prev.en, prev, '2026-12-04'), prev.marks, '標記：文章都沒變要沿用上一批');
     assert.equal(pushMarks(prev.zh, prev.en, null, '2026-12-04'), null, '標記：沒有上一次推送就不加');
+    // --no-mark：指定的文章改了也不標「更新」；只剩指定的文章有改，就沿用上一批
+    const n = pushMarks({ a: { t: 'A', body: 'x' }, b: { t: 'B', body: 'y2' }, c: { t: 'C', body: 'z' } }, { a: { t: 'A2', body: 'x' } }, prev, '2026-12-04', new Set(['a', 'b']));
+    assert.deepEqual(n, { at: '2026-12-04', zh: { c: 'new' }, en: {} }, '標記：--no-mark 的文章不標更新');
+    assert.deepEqual(pushMarks({ a: { t: 'A', body: 'x' }, b: { t: 'B', body: 'y2' } }, prev.en, prev, '2026-12-04', new Set(['b'])), prev.marks, '標記：只有 --no-mark 的文章改了要沿用上一批');
   }
   // 狀態列（第 7 列）時間到了不會自己變：打開試算表、每小時都要能整批更新（2026-12-01）
   sheet.getRange(6, 2).setValue(false);
