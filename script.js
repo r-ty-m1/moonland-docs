@@ -292,11 +292,12 @@ const VIEWS = {
   trial: () => (TRIAL_LINK ? `<div class="cat-head"><span class="cat-icon">${ic('key')}</span><h1>${T('領取體驗帳號')}</h1></div>
     <p class="lead">${T('按下面的按鈕打開領取頁，輸入課程上拿到的課程代號，就能領到一組 moonland.ai 一次性體驗帳號。')}</p>
     <p><a class="fb-submit trial-go" href="${esc(TRIAL_LINK)}" target="_blank" rel="noopener">${T('前往領取頁')}${ic('ext')}</a></p>
+    <div class="callout tip"><b>${T('領取頁打不開，或按了「領取帳號」沒反應？')}</b><p>${inline(T('瀏覽器同時登入好幾個 Google 帳號時常會這樣。請改用**無痕視窗**打開領取頁（Chrome 按 Ctrl+Shift+N，Mac 按 ⌘+Shift+N），或用手機打開。'))}</p></div>
     <ol class="trial-howto">
       <li>${T('在領取頁輸入課程代號，按「領取帳號」。')}</li>
       <li>${T('按「複製帳號」，再按「前往 moonland.ai 登入」。')}</li>
       <li>${T('在登入畫面選「一次性體驗帳號登入」，貼上帳號登入。')}</li>
-    </ol>` : `<div class="cat-head"><span class="cat-icon">${ic('key')}</span><h1>${T('領取體驗帳號')}</h1></div>
+    </ol>${trialHelp()}` : `<div class="cat-head"><span class="cat-icon">${ic('key')}</span><h1>${T('領取體驗帳號')}</h1></div>
     <p class="lead">${T('輸入課程上拿到的課程代號，就能領到一組 moonland.ai 一次性體驗帳號。')}</p>
     <form class="fb-form trial-form" id="trialForm" novalidate>
       <label class="fb-field"><span class="fb-label">${T('課程代號')}</span>
@@ -304,8 +305,26 @@ const VIEWS = {
       <p class="fb-error" role="alert"></p>
       <button class="fb-submit" type="submit">${T('領取帳號')}</button>
     </form>
-    <div id="trialOut">${trialSaved().map(trialCard).join('')}</div>`),
+    <div id="trialOut">${trialSaved().map(trialCard).join('')}</div>${trialHelp()}`),
 };
+// 領取體驗帳號頁下方：領取時可能遇到的問題（2026-12-07 使用者要求，學員當下就看得到）
+const TRIAL_HELP = [
+  ['領取頁打不開、顯示「連線失敗」，或一直轉圈', '瀏覽器同時登入好幾個 Google 帳號時常會這樣。請改用**無痕視窗**打開領取頁（Chrome 按 Ctrl+Shift+N，Mac 按 ⌘+Shift+N），或用手機打開。'],
+  ['無痕視窗也打不開', '有些學校、公司的網路會擋 Google 的服務。請換成手機網路再試一次。'],
+  ['「找不到這個課程代號」', '再對一次代號，小心 0 和 O、1 和 I 這類容易看錯的字。大小寫不用管。'],
+  ['「這個課程從 ○/○ ○○:○○ 開始發放」', '還沒到開放時間，到了上面寫的時間再領。'],
+  ['「已經結束發放」「目前暫停發放」「帳號已經發完了」', '請洽提供課程代號的單位。'],
+  ['「嘗試太多次了，請過幾分鐘再試」', '短時間內輸入錯太多次，等幾分鐘再試。'],
+  ['按「複製帳號」沒反應', '直接用滑鼠（手機長按）選取帳號文字，再複製。'],
+  ['換了瀏覽器、用了無痕視窗，或清除過瀏覽紀錄', '會被當成新的人，又領到一組新帳號。之前領過的話，請回到原本的瀏覽器使用原本那組，不要重複領取，以免占用其他人的名額。'],
+  ['忘記帳號', '用同一個瀏覽器再打開領取頁、輸入同一個課程代號，會顯示原本那組帳號。換了瀏覽器就找不回來，請洽提供課程代號的單位。'],
+];
+function trialHelp() {
+  const guide = PAGES['trial-login'];
+  return `<h2 class="trial-help-h">${T('領取時遇到問題？')}</h2>
+    ${TRIAL_HELP.map(([q, a]) => `<details class="qa"><summary>${esc(T(q))}</summary><div><p>${inline(T(a))}</p></div></details>`).join('')}
+    ${guide ? `<p class="trial-more">${T('如果你是在找體驗帳號怎麼登入、使用時要注意什麼，請看')} <a href="#trial-login">${esc(guide.t)}</a>${T('。')}</p>` : ''}`;
+}
 
 // ---------------------------------------------------------
 // 體驗帳號：課程代號送到「體驗帳號」試算表的 Apps Script（trial-apps-script/Code.gs），回傳一組還沒人領的帳號。

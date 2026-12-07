@@ -81,6 +81,14 @@ input:focus { outline: none; border-color: var(--accent-line); box-shadow: 0 0 0
 .shot { display: grid; gap: 10px; }
 .shot p { margin: 0; color: var(--fg-2); font-size: 0.9375rem; }
 .shot img { width: 100%; max-width: 30rem; border-radius: 12px; border: 1px solid var(--line); }
+.help { max-width: 40rem; margin-top: 36px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); }
+.help summary { padding: 14px 18px; cursor: pointer; font-weight: 700; }
+.help dl { margin: 0; padding: 0 18px 8px; }
+.help dt { margin-top: 12px; font-weight: 700; font-size: 0.9375rem; }
+.help dd { margin: 4px 0 0; color: var(--fg-2); font-size: 0.9375rem; line-height: 1.75; }
+.help p { margin: 8px 18px 16px; font-size: 0.875rem; color: var(--muted); }
+.help a, .foot a { color: var(--accent); }
+.err.big { padding: 10px 14px; border: 1px solid var(--warn-line); border-radius: 10px; background: var(--warn-soft); line-height: 1.75; }
 .foot { margin-top: 48px; color: var(--muted); font-size: 0.8125rem; }
 @media (max-width: 620px) {
   main { padding-top: 28px; }
@@ -105,6 +113,28 @@ input:focus { outline: none; border-color: var(--accent-line); box-shadow: 0 0 0
     <button class="submit" id="go" type="submit">領取帳號</button>
   </form>
   <div id="out"></div>
+  <details class="help" id="help">
+    <summary>領取時遇到問題？</summary>
+    <dl>
+      <dt>按「領取帳號」後顯示「連線失敗」、一直轉圈，或頁面打不開</dt>
+      <dd>瀏覽器同時登入了好幾個 Google 帳號時，這一頁常會出錯。請改用<b>無痕視窗</b>打開這一頁（Chrome 按 Ctrl+Shift+N，Mac 按 ⌘+Shift+N），或用手機打開。</dd>
+      <dt>無痕視窗也打不開</dt>
+      <dd>有些學校、公司的網路會擋 Google 的服務。請換成手機網路再試一次。</dd>
+      <dt>「找不到這個課程代號」</dt>
+      <dd>再對一次代號，小心 0 和 O、1 和 I 這類容易看錯的字。大小寫不用管。</dd>
+      <dt>「這個課程從 ○/○ ○○:○○ 開始發放」</dt>
+      <dd>還沒到開放時間，到了上面寫的時間再領。</dd>
+      <dt>「已經結束發放」「目前暫停發放」「帳號已經發完了」</dt>
+      <dd>請洽提供課程代號的單位。</dd>
+      <dt>「嘗試太多次了」</dt>
+      <dd>短時間內輸入錯太多次，等幾分鐘再試。</dd>
+      <dt>按「複製帳號」沒反應</dt>
+      <dd>直接用滑鼠（手機長按）選取帳號文字，再複製。</dd>
+      <dt>換了瀏覽器、用了無痕視窗，或清除過瀏覽紀錄</dt>
+      <dd>會被當成新的人，又領到一組新帳號。之前領過的話，請回到原本的瀏覽器使用原本那組，不要重複領取，以免占用其他人的名額。</dd>
+    </dl>
+    <p>完整說明：<a href="https://docs.moonland.ai/#trial-login" target="_blank" rel="noopener">體驗帳號：領取、登入與使用規範</a></p>
+  </details>
   <p class="foot">使用教學請看 <a href="https://docs.moonland.ai/" target="_blank" rel="noopener">moonland.ai 說明中心</a>。</p>
 </main>
 <script>
@@ -133,7 +163,7 @@ var CARDS = [];
 function card(r, i) {
   return '<section class="card" data-i="' + i + '"><div class="k">你的體驗帳號<small>課程代號 ' + esc(r.course) + '</small></div>' +
     '<div class="acc"><code>' + esc(r.account) + '</code><button class="btn" type="button" data-copy="' + esc(r.account) + '">' + ic('copy') + '<span>複製帳號</span></button></div>' +
-    '<ul class="meta">' + (r.points ? '<li>每日 ' + pts(r.points) + ' 點（每日點數不累加，00:00 刷新）</li>' : '') + '<li>可以使用：' + tm(r.start) + ' ～ ' + tm(r.end) + '</li></ul>' +
+    '<ul class="meta">' + (r.points ? '<li>每日 ' + pts(r.points) + ' Credit（每日 Credit 不累加，00:00 刷新）</li>' : '') + '<li>可以使用：' + tm(r.start) + ' ～ ' + tm(r.end) + '</li></ul>' +
     '<a class="submit" href="https://moonland.ai/" target="_blank" rel="noopener">前往 moonland.ai 登入' + ic('ext') + '</a>' +
     '<div class="steps"><div class="steps-l"><ol><li>按「複製帳號」，再按「前往 moonland.ai 登入」。</li><li>在登入畫面選「一次性體驗帳號登入」。</li><li>貼上帳號，登入。</li></ol>' +
     '<button class="btn" type="button" data-shot="' + i + '">' + ic('image') + '<span>儲存成圖片</span></button></div>' +
@@ -197,7 +227,7 @@ function draw(r) {
       text(r.account, P + 20, y + 15, '700 30px ' + mono, col.fg);
       y += 80;
       var bullets = [];
-      if (r.points) bullets.push('每日 ' + pts(r.points) + ' 點（每日點數不累加，00:00 刷新）');
+      if (r.points) bullets.push('每日 ' + pts(r.points) + ' Credit（每日 Credit 不累加，00:00 刷新）');
       bullets.push('可以使用：' + tm(r.start) + ' ～ ' + tm(r.end));
       bullets.forEach(function (b) {
         g.font = '400 16px ' + sans;
@@ -258,6 +288,13 @@ document.addEventListener('click', function (e) {
   var s = e.target.closest && e.target.closest('[data-shot]');
   if (s) saveShot(s);
 });
+function connFail(err, waiting) {
+  err.className = 'err big';
+  err.innerHTML = (waiting ? '等了很久還沒有回應。' : '連線失敗，沒有領到帳號。') +
+    '<br>瀏覽器同時登入好幾個 Google 帳號時常會這樣：請改用<b>無痕視窗</b>（Chrome 按 Ctrl+Shift+N）或手機打開這一頁，再領一次。' +
+    '<br>還是不行的話，可能是網路擋了 Google 的服務，請換成手機網路再試。';
+  var h = document.getElementById('help'); if (h) h.open = true;
+}
 document.getElementById('f').addEventListener('submit', function (e) {
   e.preventDefault();
   var c = document.getElementById('c').value.replace(/[^A-Za-z0-9]/g, '').toUpperCase(), err = document.getElementById('err'), go = document.getElementById('go');
@@ -266,8 +303,12 @@ document.getElementById('f').addEventListener('submit', function (e) {
   var have = saved().filter(function (x) { return x.course === c; })[0];
   if (have) { showAgain(have); return; }
   go.disabled = true; go.textContent = '領取中…';
+  err.className = 'err';
+  // 多個 Google 帳號同時登入時，Google 的連線常常失敗或一直沒有回應：20 秒沒回應就先顯示解法
+  var done = false, slow = setTimeout(function () { if (!done) connFail(err, true); }, 20000);
   google.script.run.withSuccessHandler(function (r) {
-    go.disabled = false; go.textContent = '領取帳號';
+    done = true; clearTimeout(slow);
+    go.disabled = false; go.textContent = '領取帳號'; err.className = 'err'; err.textContent = '';
     if (r && r.ok) { r.course = c; keep(r); if (r.again) showAgain(r); else show([r]); return; }
     if (r && r.error === 'notyet') {
       var d = new Date(r.start);
@@ -276,8 +317,9 @@ document.getElementById('f').addEventListener('submit', function (e) {
     }
     err.textContent = (ERR[r && r.error] || ERR.server) + (r && r.error === 'server' && r.detail ? '（' + r.detail + '）' : '');
   }).withFailureHandler(function () {
+    done = true; clearTimeout(slow);
     go.disabled = false; go.textContent = '領取帳號';
-    err.textContent = '連線失敗，請檢查網路後再試一次。';
+    connFail(err, false);
   }).claimFromPage(c, vid());
 });
 show(saved());

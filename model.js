@@ -137,7 +137,7 @@
     const media = [...new Set([...body.matchAll(/\[(?:i|v|a|3d)\s+(\d+)/g)].map((m) => m[1]).filter((n) => !MEDIA[n]))];
     if (media.length) out.push(`找不到媒體編號 ${media.join('、')}`);
     const ids = [...new Set([...body.matchAll(/\]\(#([\w-]+)\)/g)].map((m) => m[1]))];
-    const links = ids.filter((k) => (k.startsWith('h-') ? !body.includes(`{#${k}}`) : !(k === 'home' || k === id || pages[k])));
+    const links = ids.filter((k) => (k.startsWith('h-') ? !body.includes(`{#${k}}`) : !(k === 'home' || k === 'trial' || k === id || pages[k])));
     if (links.length) out.push(`這些連結找不到目標：${links.map((k) => `#${k}`).join('、')}`);
     // 公開的頁面連到草稿，讀者會點到找不到的頁面
     const drafts = pages[id] && pages[id].draft ? [] : ids.filter((k) => k !== id && pages[k] && pages[k].draft);
@@ -153,7 +153,7 @@
       for (const m of l.matchAll(/\[(?:i|v|a|3d)\s+(\d+)[^\]]*\]/g)) if (!MEDIA[m[1]]) out.push({ msg: `找不到媒體編號 ${m[1]}`, line, needle: m[0] });
       for (const m of l.matchAll(/\]\(#([\w-]+)\)/g)) {
         const k = m[1];
-        const missing = k.startsWith('h-') ? !String(body).includes(`{#${k}}`) : !(k === 'home' || k === id || pages[k]);
+        const missing = k.startsWith('h-') ? !String(body).includes(`{#${k}}`) : !(k === 'home' || k === 'trial' || k === id || pages[k]);
         if (missing) out.push({ msg: `連結找不到目標：#${k}`, line, needle: `#${k}` });
         else if (!k.startsWith('h-') && k !== id && pages[k] && pages[k].draft && !(pages[id] && pages[id].draft)) out.push({ msg: `連結指到還沒公開的草稿：#${k}`, line, needle: `#${k}` });
       }
