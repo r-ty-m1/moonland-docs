@@ -2,7 +2,7 @@
 // 伺服器啟動時，還沒有英文版的頁面會匯入成「英文草稿」（server/editor.js 的 importEnSeed），要有人看過、取消草稿才公開
 // 匯入之後以編輯後台為準，改這個檔案不會影響已經匯入的頁面；這個檔案不對外提供
 // src 是翻譯時中文的簽章（model.js 的 zhSig）：中文之後改過，後台會標「英文待更新」
-// 名稱照 moonland.ai 本站英文版（data/en/terms.json）：點數 Points、登月幣 Coins、交談 Chat、實驗室 Lab、社群藝廊 Gallery
+// 名稱照 moonland.ai 本站英文版（data/en/terms.json）：點數 Credits、登月幣 Gems、交談 Chat、實驗室 Lab、社群藝廊 Gallery
 (window.EN_SEED = window.EN_SEED || { pages: {}, sections: {}, groups: {} });
 Object.assign(EN_SEED.pages, {
 
@@ -72,7 +72,7 @@ These six lessons are for team admins. Work through them in order and you'll kno
 | 1 Tour & tag setup | Find the admin screen, create tags |
 | [2 Inviting members](#admin-2) | Single and batch invitations, setting roles |
 | [3 Grouping with tags](#admin-3) | Tagging in bulk, filtering the list |
-| [4 Allocating Points & Coins](#admin-4) | Tracking sign-ups, giving and taking back Points |
+| [4 Allocating Credits & Gems](#admin-4) | Tracking sign-ups, giving and taking back Credits |
 | [5 Account status](#admin-5) | Password resets, deactivating, restoring, deleting |
 | [6 Viewing member info](#admin-6) | Viewing details, searching and filtering |
 
@@ -85,7 +85,7 @@ Path: **Member info → Team members**
 
 ## Create tags first
 
-If you're inviting lots of members, we recommend **creating tags first**. Tags let you group people by department, team, class or project, so you can later give or take back Points and Coins, or deactivate and reactivate accounts, by tag in one go.
+If you're inviting lots of members, we recommend **creating tags first**. Tags let you group people by department, team, class or project, so you can later give or take back Credits and Gems, or deactivate and reactivate accounts, by tag in one go.
 
 :::steps
 @ Open tag settings
@@ -211,13 +211,13 @@ The fix is to use "Filter tags" in the top-left and untick the groups that shoul
 [i 208]
 :::
 
-Next lesson: [Admin 4 | Allocating Points & Coins](#admin-4)
+Next lesson: [Admin 4 | Allocating Credits & Gems](#admin-4)
 `,
 },
 
 "admin-4": {
-  src: "66d71849", t: "Admin 4 | Allocating Points & Coins", n: "4 | Allocating Points & Coins",
-  d: "Track who has signed up, resend expired invitations, and give or take back Points and Coins.",
+  src: "66d71849", t: "Admin 4 | Allocating Credits & Gems", n: "4 | Allocating Credits & Gems",
+  d: "Track who has signed up, resend expired invitations, and give or take back Credits and Gems.",
   body: `
 ## Tracking sign-ups
 
@@ -236,27 +236,27 @@ Invitation links are valid for **24 hours**. If a member hasn't signed up in tim
 Invitations can only be resent one at a time, so remind members to sign up within 24 hours.
 :::
 
-## Allocating Points
+## Allocating Credits
 
 :::note Allocate before they start
-New members start with **no Points**, so allocate some before they begin. Team Points don't expire and can be given or taken back at any time.
+New members start with **no Credits**, so allocate some before they begin. Team Credits don't expire and can be given or taken back at any time.
 :::
 
 ### One member
 
 :::steps
-@ Check team Points
-Go to **Member info > Team members** and check the team status and Points in the options on the right.
+@ Check team Credits
+Go to **Member info > Team members** and check the team status and Credits in the options on the right.
 [i 387]
-@ Choose "Transfer unallocated team Points"
+@ Choose "Transfer unallocated team Credits"
 [i 388]
-@ Enter the Points to give or take back
+@ Enter the Credits to give or take back
 [i 389]
 :::
 
 ### Several members at once
 
-Tick the members, click "Batch actions" in the top-right, and choose "Batch Points transfer" or "Batch Coin transfer". Admins can choose to "Give" or "Take back".
+Tick the members, click "Batch actions" in the top-right, and choose "Batch Credit transfer" or "Batch Gem transfer". Admins can choose to "Give" or "Take back".
 
 [i 194]
 
@@ -266,24 +266,24 @@ Tick the members, click "Batch actions" in the top-right, and choose "Batch Poin
 [i 196 Taking back in bulk]
 :::
 
-When giving, use the slider in the middle or type a number. When taking back, enter an amount, or tick "Take back all extra Points from every member" to reclaim them in one click.
+When giving, use the slider in the middle or type a number. When taking back, enter an amount, or tick "Take back all extra Credits from every member" to reclaim them in one click.
 
 [i 390]
 
 :::row
-[i 391 Giving everyone the same Points]
+[i 391 Giving everyone the same Credits]
 |||
-[i 392 Taking back all members' Points]
+[i 392 Taking back all members' Credits]
 :::
 
 To adjust just one member, work directly in that member's row:
 
 [i 197]
 
-## Points rules
+## Credit rules
 
-- Fixed daily Points **reset to zero at the end of the day**; unused Points don't carry over
-- The system records each member's Points, Coins and generations used each month. See [Admin 6](#admin-6)
+- Fixed daily Credits **reset to zero at the end of the day**; unused Credits don't carry over
+- The system records each member's Credits, Gems and generations used each month. See [Admin 6](#admin-6)
 
 Next lesson: [Admin 5 | Account status](#admin-5)
 `,
@@ -310,8 +310,8 @@ Members can also reset it themselves. See [Team sign-up & login](#team-login).
 ## Deactivating and restoring
 
 :::warn Before you deactivate
-- When deactivated, the member's **Points go to zero**
-- After reactivation, Points start counting again **the next day**
+- When deactivated, the member's **Credits go to zero**
+- After reactivation, Credits start counting again **the next day**
 :::
 
 ### Deactivating or restoring in bulk
@@ -365,9 +365,9 @@ Next lesson: [Admin 6 | Viewing member info](#admin-6)
 
 "admin-6": {
   src: "617d2b7e", t: "Admin 6 | Viewing member info", n: "6 | Viewing member info",
-  d: "View each member’s tags, role, status, email and Points usage, and search quickly.",
+  d: "View each member’s tags, role, status, email and Credit usage, and search quickly.",
   body: `
-Click the **eye (view)** icon on the right of the list to expand a member's details: name, tags, role, email, status, and Points and Coin usage.
+Click the **eye (view)** icon on the right of the list to expand a member's details: name, tags, role, email, status, and Credits and Gem usage.
 
 [i 170]
 
@@ -395,13 +395,13 @@ There are two roles: "Team admin" and "Team member".
 The role must be set when the invitation is sent; it can't be changed afterwards.
 :::
 
-## Points and Coins
+## Credits and Gems
 
-The system shows each member's "Total available Points" (including extra Points). Fixed daily Points **reset to zero at the end of the day**; unused Points don't carry over.
+The system shows each member's "Total available Credits" (including extra Credits). Fixed daily Credits **reset to zero at the end of the day**; unused Credits don't carry over.
 
 [i 176]
 
-It also records each member's "Points used this month", "Coins used this month" and "Generations this month", making it easy to review resources.
+It also records each member's "Credits used this month", "Gems used this month" and "Generations this month", making it easy to review resources.
 
 [i 177]
 
@@ -411,7 +411,7 @@ It also records each member's "Points used this month", "Coins used this month" 
 
 | Status | What you can do |
 | --- | --- |
-| Registered | Edit tags, transfer unallocated team Points or Coins, deactivate the member |
+| Registered | Edit tags, transfer unallocated team Credits or Gems, deactivate the member |
 | Invited | Edit tags, transfer resources, re-invite, delete the member |
 
 :::row

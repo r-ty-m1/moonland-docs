@@ -190,14 +190,14 @@ console.log(`✓ ${Object.keys(ARTICLES).length} 篇文章的站內連結都找�
   const enDir = path.join(ROOT, 'data/en');
   const enFiles = fs.readdirSync(enDir).filter((f) => f.endsWith('.js'));
   for (const f of enFiles) vm.runInContext(fs.readFileSync(path.join(enDir, f), 'utf8'), enCtx);
-  // 本站英文版：點數是 Points、登月幣是 Coins（2026-11-23 起，不再用 credits、Moon Coins）
-  // 連結代號（#credits、#credit-tools）和 credit card（信用卡）不算
-  const OLD_TERMS = /(?<![#\w-])credits?\b(?![-\w]|\s*card)|Moon ?Coins?/i;
+  // 本站英文版：點數是 Credits、登月幣是 Gems（2026-12-06 平台改名；之前是 Points、Coins，更早是 Moon Coins）
+  // 只抓大寫開頭的名稱：point by point、coin icon 這類一般用字不算
+  const OLD_TERMS = /\b(?:Points?|Coins?)\b|Moon ?Coins?/;
   const badUi = Object.entries(enCtx.UI_EN || {}).filter(([, v]) => OLD_TERMS.test(v)).map(([k]) => k);
-  assert.deepEqual(badUi, [], `data/en/ui.js 還有舊說法（credits、Moon Coins）：${badUi.join('、')}`);
+  assert.deepEqual(badUi, [], `data/en/ui.js 還有舊說法（Points、Coins）：${badUi.join('、')}`);
   const seed = enCtx.EN_SEED || { pages: {} };
   const badSeed = Object.entries(seed.pages || {}).filter(([, e]) => OLD_TERMS.test(`${e.t} ${e.n || ''} ${e.d || ''} ${e.body || ''}`)).map(([k]) => k);
-  assert.deepEqual(badSeed, [], `英文翻譯還有舊說法（credits、Moon Coins）：${badSeed.join('、')}`);
+  assert.deepEqual(badSeed, [], `英文翻譯還有舊說法（Points、Coins）：${badSeed.join('、')}`);
   // 英文翻譯引用的圖片要存在、站內連結要有那一頁（翻譯不能弄丟或改錯編號）
   const enMissing = [];
   for (const [k, e] of Object.entries(seed.pages || {})) {

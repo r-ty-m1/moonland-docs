@@ -12,6 +12,6 @@ Object.assign(EN_SEED.groups, {
   "進階應用": "Advanced",
   "進階控制": "Advanced control",
   "先看這篇": "Start here",
-  "點數模型": "Points models",
-  "登月幣模型": "Coins models"
+  "點數模型": "Credit models",
+  "登月幣模型": "Gem models"
 });

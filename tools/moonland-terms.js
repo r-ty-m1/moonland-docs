@@ -1,5 +1,5 @@
 // 從 moonland.ai 本站抓「中文 → 英文」名稱對照，下載成 terms.json，用來更新 data/en/terms.json
-// 英文版說明的功能名稱要和本站英文版一致（例如 點數 Points、登月幣 Coins、交談 Chat）
+// 英文版說明的功能名稱要和本站英文版一致（例如 點數 Credits、登月幣 Gems、交談 Chat）
 //
 // 用法（本站有防機器人的保護，程式直接連會被擋，所以在瀏覽器裡執行）：
 //   1. 用 Chrome 打開 https://moonland.ai

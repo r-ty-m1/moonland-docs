@@ -71,6 +71,7 @@ moonland.ai（AI 生成平台）的使用手冊網站，由 Notion 手冊改寫�
 
 - **文章標頭圖示**（2026-12-04 使用者要求）：圖示在 `markup.js` 的 `ICONS`（Tabler 線條風格），可選的清單是 `edit.js` 的 `ICON_CHOICES`；頁面的 `icon` 會經 `model.js` 的 `toSite` 帶進 `ARTICLES`，`script.js` 的 `articleView` 有圖示就用 `.cat-head` 顯示在標題左邊（分類裡的文章選填，直接列在目錄上的文章用目錄圖示）。新增圖示要兩個地方都加。
 
+- **點數／登月幣的名稱**（2026-12-07 使用者決定）：moonland.ai 12/6 把點數改名 Credit、登月幣改名 Gem（中文介面也直接寫英文字）。說明中心**中文版維持「點數」「登月幣」**，英文版改成 Credits／Gems（當形容詞用單數：Credit models、Gem image models）。常見問題「點數與帳號」第一題說明平台上的 Credit／Gem 就是點數／登月幣、舊紀錄顯示舊名稱（使用者同意放這一句）。
 - **Github版的「新」「更新」標記**（2026-12-04 使用者要求）：`build-static.js` 的 `pushMarks` 拿輸出資料夾 git HEAD 的 `content.js`（＝上一次推送）跟這次比，寫成 `window.PUSH_MARKS = {at, zh:{id:'new'|'upd'}, en:{…}}`；`script.js` 的 `markOf`／`markHtml` 顯示在目錄、分類頁列表、文章標題下（分類列有標記的文章時加小圓點）。比的是標題、簡介、內文；文章都沒變就沿用上一批。公司網站沒有 `PUSH_MARKS`，不顯示。
 - **會傳送資料的功能收起來了**（2026-12-02 使用者要求，公司網站設定調整）：`config.js` 的 `dataOff: true` 讓「這篇有幫助嗎？」、意見回饋頁、吉吉問卷、領取體驗帳號、閱讀流量都不顯示也不送出（Gitea版與Github版都是）；吉吉的選單找文章照常，「聯絡我們」的寫信表單只開使用者自己的郵件程式、網站不送資料，所以保留。程式與伺服器的 API 都還在，改回 `false` 就恢復。
 - **體驗帳號改在 Apps Script 自己的網頁領取**（2026-12-02 使用者選的 A 方案）：`trial-apps-script/Code.gs` 的 `doGet` 回傳領取頁（`PAGE_HTML`，按鈕呼叫 `claimFromPage`），`?course=` 帶入代號、`?ping=1` 回 JSON。`dataOff` 時說明中心 `#trial` 只放「前往領取頁」連結（`TRIAL_LINK`），不送資料。領取頁原始檔是 `trial-apps-script/page.html`（樣式照說明中心、含「儲存成圖片」），`node tools/build-trial-page.js` 把它連同 logo、登入說明圖（data: 網址，canvas 才畫得進去）寫進 `Code.gs` 的 `PAGE_HTML`；測試會檢查有沒有同步。公司內網電腦連不到 Google，打不開領取頁（使用者知道，先不做投影對照表）。

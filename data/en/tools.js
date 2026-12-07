@@ -2,7 +2,7 @@
 // 伺服器啟動時，還沒有英文版的頁面會匯入成「英文草稿」（server/editor.js 的 importEnSeed），要有人看過、取消草稿才公開
 // 匯入之後以編輯後台為準，改這個檔案不會影響已經匯入的頁面；這個檔案不對外提供
 // src 是翻譯時中文的簽章（model.js 的 zhSig）：中文之後改過，後台會標「英文待更新」
-// 名稱照 moonland.ai 本站英文版（data/en/terms.json）：點數 Points、登月幣 Coins、交談 Chat、實驗室 Lab、社群藝廊 Gallery
+// 名稱照 moonland.ai 本站英文版（data/en/terms.json）：點數 Credits、登月幣 Gems、交談 Chat、實驗室 Lab、社群藝廊 Gallery
 (window.EN_SEED = window.EN_SEED || { pages: {}, sections: {}, groups: {} });
 Object.assign(EN_SEED.pages, {
 
@@ -28,7 +28,7 @@ Chat is designed for people who are new to generative AI. Describe what you want
 
 :::note Limits
 - One message can include up to **9 images + 1 video**
-- Each message uses **2 "AI assistant Points"**; the actual generation is charged at each tool's normal price
+- Each message uses **2 "AI assistant Credits"**; the actual generation is charged at each tool's normal price
 :::
 
 ## Every regeneration is different
@@ -154,7 +154,7 @@ Chat can also generate songs, background music (BGM) and sound effects. Describe
 | Length | 200 seconds by default, from 60 seconds up to 6 minutes 20 seconds |
 
 :::note About length
-Chat currently generates music with Stable Audio 3.0 or YuE2, and YuE2 can't set a length. For the differences between models, see [Points music models](#m-music).
+Chat currently generates music with Stable Audio 3.0 or YuE2, and YuE2 can't set a length. For the differences between models, see [Credit music models](#m-music).
 :::
 
 > A light drum and bass track
@@ -371,7 +371,7 @@ You can attach up to **9 images + 1 video**. This dance video is used in the exa
   src: "d3d43bcc", t: "Chat settings",
   d: "Use \"Personal instructions\" so the AI remembers your preferences, and choose which tools it may use.",
   body: `
-Repeating your preferences in every new chat gets tedious. Add "Personal instructions" under **Settings > Chat** and the AI will remember how you like to work. You can also choose which tools the AI may use here (Coin tools need to be enabled separately).
+Repeating your preferences in every new chat gets tedious. Add "Personal instructions" under **Settings > Chat** and the AI will remember how you like to work. You can also choose which tools the AI may use here (Gem tools need to be enabled separately).
 
 :::steps
 @ Open Settings
@@ -385,14 +385,14 @@ Click the bottom-left corner and find "Settings".
 List your preferences, then click "Save".
 > Default aspect ratio 1:1
 > Prefer a realistic style
-> Prefer tools that use fewer Points
+> Prefer tools that use fewer Credits
 > Use LTX 2.5 for first & last frames
 [i 73]
 [i 74]
 
 @ Check the other settings
 We recommend keeping the defaults:
-- **Auto-approve small generations**: Points tools are used first by default. Any single generation over 100 Points, or any generation that uses Coins, will ask you to confirm first
+- **Auto-approve small generations**: Credit tools are used first by default. Any single generation over 100 Credits, or any generation that uses Gems, will ask you to confirm first
 - **Generation tools**: choose which tools the AI may use
 [i 75]
 :::
@@ -415,7 +415,7 @@ We recommend keeping the defaults:
 [i 79]
 :::
 
-**Example 3**: following the personal instructions, the AI used LTX 2.5 to make a first-and-last-frame video. Because this one costs more than 100 Points, the system asks you to confirm first; generation starts when you click Send.
+**Example 3**: following the personal instructions, the AI used LTX 2.5 to make a first-and-last-frame video. Because this one costs more than 100 Credits, the system asks you to confirm first; generation starts when you click Send.
 
 [i 80]
 [v 81]
@@ -544,7 +544,7 @@ Click any sample to see the prompt another user wrote.
 [i 269]
 :::
 
-For a comparison of models, see [Points image models](#m-image).
+For a comparison of models, see [Credit image models](#m-image).
 
 ## Can't write a prompt? Use "Image to prompt"
 
@@ -694,7 +694,7 @@ Generated an image you love but it isn't sharp enough? Upscaling redraws the det
 [i 237]
 :::
 
-:::warn Costs a lot of Points
+:::warn Costs a lot of Credits
 Upscaling costs far more than normal generation. Only use it on images you're sure you want to keep.
 :::
 
@@ -806,7 +806,7 @@ Just type some text and turn the picture in your head into a video — from the 
 
 :::warn Before you start
 - You can generate up to **2** videos at a time (image generation isn't affected)
-- Video generation uses a lot of Points, so use it wisely
+- Video generation uses a lot of Credits, so use it wisely
 :::
 
 ## Opening video generation
@@ -879,7 +879,7 @@ With a single image you can make the character blink, turn their head, smile or 
 
 :::warn Before you start
 - You can generate up to **2** videos at a time (image generation isn't affected)
-- Video generation uses a lot of Points, so use it wisely
+- Video generation uses a lot of Credits, so use it wisely
 :::
 
 [i 438]
@@ -938,7 +938,7 @@ Common uses:
 
 :::warn Before you start
 - You can generate up to **2** videos at a time (image generation isn't affected)
-- Video generation uses a lot of Points, so use it wisely
+- Video generation uses a lot of Credits, so use it wisely
 :::
 
 Switch to "Video" mode and choose "MiniMax H3" under "Choose generation tool":
@@ -968,7 +968,7 @@ There are three ways to use it:
 
 @ Adjust resolution, aspect ratio and length (optional)
 [i 482]
-- **Resolution**: 480P or 720P; 720P uses a lot of Points
+- **Resolution**: 480P or 720P; 720P uses a lot of Credits
 - **Aspect ratio**: adjust with the slider
 - **Length**: 5 to 15 seconds, 5 seconds by default
 :::
@@ -1020,7 +1020,7 @@ Try generating again, re-uploading, or adjusting the settings and generating aga
 For more precise control, turn off AI prompt enhancement, write in English, or adjust the settings and try again.
 
 ?? Generation takes too long or doesn't work.
-Video generation takes a lot of computing power and time; you can do other work while you wait. If it won't generate, the content may break platform rules — check the usage policy first, since violations can lead to account suspension. Also check your Points balance and avoid peak hours. If it keeps failing, [contact us](#contact).
+Video generation takes a lot of computing power and time; you can do other work while you wait. If it won't generate, the content may break platform rules — check the usage policy first, since violations can lead to account suspension. Also check your Credit balance and avoid peak hours. If it keeps failing, [contact us](#contact).
 :::
 `,
 },
@@ -1040,7 +1040,7 @@ Common uses:
 
 :::warn Before you start
 - You can generate up to **2** videos at a time (image generation isn't affected)
-- Video generation uses a lot of Points, so use it wisely
+- Video generation uses a lot of Credits, so use it wisely
 - For the basic image-to-video process, read [Image to video (i2v)](#v-i2v) first
 :::
 
@@ -1182,7 +1182,7 @@ Video generation still has many unpredictable factors; clear instructions are ne
 
 :::warn Before you start
 - You can generate up to **2** videos at a time (image generation isn't affected)
-- Video generation uses a lot of Points, so use it wisely
+- Video generation uses a lot of Credits, so use it wisely
 :::
 
 [i 314]
@@ -1244,7 +1244,7 @@ Want your character to perform specific moves, or to make a trending meme video?
 
 :::warn Before you start
 - You can generate up to **2** videos at a time (image generation isn't affected)
-- Video generation uses a lot of Points, so use it wisely
+- Video generation uses a lot of Credits, so use it wisely
 :::
 
 ## Wan Animate 2: the "LET ME IN!" meme
@@ -1279,7 +1279,7 @@ You can fill in subject, background and action prompts to add elements that aren
 
 @ Set resolution and aspect ratio
 - **480P**: about 350,000 pixels; a good balance of speed and file size
-- **720P**: about 1 million pixels; sharper, but uses more Points
+- **720P**: about 1 million pixels; sharper, but uses more Credits
 - **Aspect ratio**: "Auto" by default, matching the source image
 [i 125]
 
@@ -1318,7 +1318,7 @@ Besides copying motion, SCAIL 2 can also replace the subject:
 :::
 
 @ Choose the mode and resolution
-Choose "Copy motion" or "Replace subject", and 480P or 720P (720P uses more Points).
+Choose "Copy motion" or "Replace subject", and 480P or 720P (720P uses more Credits).
 [i 134]
 
 @ Generate
@@ -1452,7 +1452,7 @@ Each model has different settings.
 
 | Setting | Notes |
 | --- | --- |
-| General | Output resolution; higher usually needs more computing power and Points |
+| General | Output resolution; higher usually needs more computing power and Credits |
 | Size | Adjust the aspect ratio and orientation with the slider |
 | Hires Fix | Increases resolution and sharpens detail without breaking the composition |
 | ADetailer | Regenerates selected areas after generation to fix and improve detail |
@@ -1465,7 +1465,7 @@ Each model has different settings.
 
 | Setting | Notes |
 | --- | --- |
-| Resolution | Higher usually needs more computing power and Points |
+| Resolution | Higher usually needs more computing power and Credits |
 | Size | Adjust the aspect ratio and orientation with the slider |
 | Length | 5 to 15 seconds |
 | Frame interpolation | Off by default; when on, it adds frames for smoother motion and costs more |
@@ -1780,7 +1780,7 @@ Go to "Generate" or "Lab" and choose "Music":
 
 :::steps
 @ Choose a model
-Find "ACE Step 1.5 XL". For the differences between models, see [Points music models](#m-music).
+Find "ACE Step 1.5 XL". For the differences between models, see [Credit music models](#m-music).
 [i 104]
 
 @ Write the lyrics
@@ -1995,9 +1995,9 @@ Find "Other tools" and choose "Model generation":
 
 [i 277]
 
-There are two 3D models to choose from (both use Points):
+There are two 3D models to choose from (both use Credits):
 
-| Model | Strengths | Default cost (Points) |
+| Model | Strengths | Default cost (Credits) |
 | --- | --- | --- |
 | Pixal3D {{Most used}} | Aligns point by point with the image for a faithful 3D model, with PBR materials (realistic surface qualities such as metal and roughness) | 650 |
 | Idol (new) | Quickly generates a 3D Gaussian Splat model at a lower cost | 100 |
@@ -2008,7 +2008,7 @@ There are two 3D models to choose from (both use Points):
 Idol is an improved version built on TripoSplat technology, with better object detail and more consistency from different angles. TripoSplat was retired on 2026/11/05. A Gaussian Splat is a 3D scene made of many tiny colored points. It looks very realistic, but it isn't the same as an ordinary 3D mesh, so check that your 3D software supports the format before importing it.
 :::
 
-For a detailed comparison of the two models, see [Points 3D models](#m-3d). For 3D models that use Coins (such as Tripo and Hunyuan3D), see [Coins 3D models](#credit-3d).
+For a detailed comparison of the two models, see [Credit 3D models](#m-3d). For 3D models that use Gems (such as Tripo and Hunyuan3D), see [Gem 3D models](#credit-3d).
 
 :::steps
 @ Upload a reference image

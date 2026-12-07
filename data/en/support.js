@@ -2,7 +2,7 @@
 // 伺服器啟動時，還沒有英文版的頁面會匯入成「英文草稿」（server/editor.js 的 importEnSeed），要有人看過、取消草稿才公開
 // 匯入之後以編輯後台為準，改這個檔案不會影響已經匯入的頁面；這個檔案不對外提供
 // src 是翻譯時中文的簽章（model.js 的 zhSig）：中文之後改過，後台會標「英文待更新」
-// 名稱照 moonland.ai 本站英文版（data/en/terms.json）：點數 Points、登月幣 Coins、交談 Chat、實驗室 Lab、社群藝廊 Gallery
+// 名稱照 moonland.ai 本站英文版（data/en/terms.json）：點數 Credits、登月幣 Gems、交談 Chat、實驗室 Lab、社群藝廊 Gallery
 (window.EN_SEED = window.EN_SEED || { pages: {}, sections: {}, groups: {} });
 Object.assign(EN_SEED.pages, {
 
@@ -38,7 +38,7 @@ You're using too many LoRAs or the weights are too high. Use at most 3 to 4 at a
 Up to 2, and it doesn't affect image generation. ([Video generation basics](#v-basics))
 
 ?? Video generation takes too long or fails.
-Video takes a lot of computing power and time. A failure may mean the request breaks platform rules; also check your Points balance and avoid peak hours. If it keeps failing, [contact us](#contact). ([Video to video](#v-v2v))
+Video takes a lot of computing power and time. A failure may mean the request breaks platform rules; also check your Credit balance and avoid peak hours. If it keeps failing, [contact us](#contact). ([Video to video](#v-v2v))
 
 ?? The first and last frames don't connect smoothly.
 Make the two frames less different and describe what happens in between more specifically. MiniMax H3 doesn't handle negative instructions such as "don't blink". ([First & last frames](#v-frames))
@@ -63,17 +63,17 @@ Set up the expanded canvas first, then click "Apply asset ratio" — in that ord
 Not necessarily. Once the design is final, we recommend redrawing it in vector software so you fully own the copyright. ([Logo design](#logo))
 :::
 
-## Points and accounts
+## Credits and accounts
 
 :::faq
-?? Which actions use the most Points?
-High-resolution and long videos, frame interpolation, upscaling and IP-Adapter. ([Points & Coins](#credits))
+?? Which actions use the most Credits?
+High-resolution and long videos, frame interpolation, upscaling and IP-Adapter. ([Credits & Gems](#credits))
 
-?? Why don't team members have any Points?
+?? Why don't team members have any Credits?
 New members start with none; an admin needs to allocate them. ([Admin 4](#admin-4))
 
-?? Do unused daily Points carry over?
-No. Fixed daily Points reset to zero at the end of the day. ([Points & Coins](#credits))
+?? Do unused daily Credits carry over?
+No. Fixed daily Credits reset to zero at the end of the day. ([Credits & Gems](#credits))
 
 ?? A team member's invitation link has expired.
 Links are valid for 24 hours. Ask the admin to click "Re-invite". ([Admin 4](#admin-4))
@@ -81,7 +81,7 @@ Links are valid for 24 hours. Ask the admin to click "Re-invite". ([Admin 4](#ad
 ?? Is my work still there after a trial account expires?
 No. After 23:59 on the expiry date you can't log in or open any work, so download it beforehand. ([Logging in with a trial account](#trial-login))
 
-?? External models (Coin tools) don't work.
+?? External models (Gem tools) don't work.
 They are currently only available to team accounts. [Contact us](#contact) to enable them.
 :::
 `,

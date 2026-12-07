@@ -2,7 +2,7 @@
 // 伺服器啟動時，還沒有英文版的頁面會匯入成「英文草稿」（server/editor.js 的 importEnSeed），要有人看過、取消草稿才公開
 // 匯入之後以編輯後台為準，改這個檔案不會影響已經匯入的頁面；這個檔案不對外提供
 // src 是翻譯時中文的簽章（model.js 的 zhSig）：中文之後改過，後台會標「英文待更新」
-// 名稱照 moonland.ai 本站英文版（data/en/terms.json）：點數 Points、登月幣 Coins、交談 Chat、實驗室 Lab、社群藝廊 Gallery
+// 名稱照 moonland.ai 本站英文版（data/en/terms.json）：點數 Credits、登月幣 Gems、交談 Chat、實驗室 Lab、社群藝廊 Gallery
 (window.EN_SEED = window.EN_SEED || { pages: {}, sections: {}, groups: {} });
 Object.assign(EN_SEED.pages, {
 
@@ -455,7 +455,7 @@ Once the storyboard is settled, give the images to the AI assistant **in order**
 An example of describing the details (from left to right: image 1, image 2…):
 [i 607]
 :::tip
-Try to explain all your details and ideas at once! Changing things after the video has been generated **uses more Points**.
+Try to explain all your details and ideas at once! Changing things after the video has been generated **uses more Credits**.
 :::
 
 @ Check and revise the video clips
@@ -480,11 +480,11 @@ Edit the clips together and you're done:
 ## FAQ
 
 :::faq
-?? I want to keep going, but my "AI assistant Points" have run out
+?? I want to keep going, but my "AI assistant Credits" have run out
 You can finish the generation yourself in "Generate" or the "Lab".
 
 ?? Do I have to choose the AI model myself in Chat?
-No, the AI assistant picks a suitable model automatically. If you have a preference, such as quality, speed, a model that uses fewer Points, or a particular model for video, just tell it in the chat. See also [Chat settings](#chat-settings).
+No, the AI assistant picks a suitable model automatically. If you have a preference, such as quality, speed, a model that uses fewer Credits, or a particular model for video, just tell it in the chat. See also [Chat settings](#chat-settings).
 
 ?? How do I keep characters and visual style consistent across storyboard frames?
 - When planning the storyboard, describe the character's look clearly up front, such as hairstyle, clothing, age and accessories, as well as the overall art style and color tone, and keep to these settings in later generations
@@ -507,8 +507,8 @@ Results depend on how clear the prompt is, the model's characteristics, the refe
   body: `
 The same prompt can give completely different results with a different model. Use the tables below to find a suitable model, then open each article for real comparisons.
 
-:::note All the models below use Points
-You can use them with your free daily Points. For paid models that use Coins (such as GPT Image, Kling and Seedance), see [Coins image models](#credit-image), [Coins video models](#credit-video), [Coins music models](#credit-music) and [Coins 3D models](#credit-3d). For the difference between Points and Coins, see [Points & Coins](#credits).
+:::note All the models below use Credits
+You can use them with your free daily Credits. For paid models that use Gems (such as GPT Image, Kling and Seedance), see [Gem image models](#credit-image), [Gem video models](#credit-video), [Gem music models](#credit-music) and [Gem 3D models](#credit-3d). For the difference between Credits and Gems, see [Credits & Gems](#credits).
 :::
 
 ## Images
@@ -527,7 +527,7 @@ You can use them with your free daily Points. For paid models that use Coins (su
 | Free adjustment with LoRA/ControlNet | Stable Diffusion XL |
 | Upscaling images and restoring detail | SeedVR2 Image |
 
-See [Points image models](#m-image), or start with [Choosing a model](#m-choose) to learn what a model is.
+See [Credit image models](#m-image), or start with [Choosing a model](#m-choose) to learn what a model is.
 
 ## Video
 
@@ -535,13 +535,13 @@ See [Points image models](#m-image), or start with [Choosing a model](#m-choose)
 | --- | --- |
 | Consistency from several reference images, videos and audio | MiniMax H3 |
 | Quick tests of motion and composition before the final version | MiniMax H3 Turbo |
-| First and last frames, generated audio, fewer Points and higher quality | LTX 2.5 |
+| First and last frames, generated audio, fewer Credits and higher quality | LTX 2.5 |
 | Effect LoRAs (such as earth zoom or a suplex) | Wan 2.2 |
 | A character copying the motion in a video | Wan Animate 2, SCAIL 2 |
 | Replacing the subject of a video with my own character | SCAIL 2 |
 | Upscaling and repairing blurry video | SeedVR2 |
 
-See [Points video models](#m-video).
+See [Credit video models](#m-video).
 
 ## Music
 
@@ -552,7 +552,7 @@ See [Points video models](#m-video).
 | Good sound at a low price, or a new arrangement from a score | YuE2 |
 | Background music, solo instruments, sound effects | Stable Audio 3.0 |
 
-See [Points music models](#m-music).
+See [Credit music models](#m-music).
 
 ## 3D
 
@@ -561,7 +561,7 @@ See [Points music models](#m-music).
 | A faithful model for ordinary 3D software or 3D printing | Pixal3D |
 | Cheap, quick previews, or a realistic Gaussian Splat scene | Idol |
 
-See [Points 3D models](#m-3d).
+See [Credit 3D models](#m-3d).
 `,
 },
 
@@ -611,12 +611,12 @@ Open the model picker (1) and choose a type. A model appears below (2); click it
 [i 563]
 :::
 
-Found a suitable model? Start creating! For real comparisons between models, see [Points image models](#m-image).
+Found a suitable model? Start creating! For real comparisons between models, see [Credit image models](#m-image).
 `,
 },
 
 "m-image": {
-  src: "b0cd2361", t: "Points image models",
+  src: "b0cd2361", t: "Credit image models",
   d: "The features, strengths and best uses of 18 image models and SeedVR2 image upscaling, compared using the same prompts.",
   body: `
 Results never quite right? Besides the prompt, **choosing the right model** is key. This guide covers the image models on moonland.ai — features, strengths, best uses and real results — all in one place.
@@ -650,7 +650,7 @@ Click the base model in the bottom-left and choose one.
 
 | I want… | Suggested models |
 | --- | --- |
-| To try several cheap versions first | Stable Diffusion XL, FLUX.3 Image Klein (about 23 Points per image) |
+| To try several cheap versions first | Stable Diffusion XL, FLUX.3 Image Klein (about 23 Credits per image) |
 | Realistic photos, product shots, ad visuals | FLUX.2, Krea 2, FLUX.1 |
 | Cinematic, naturally lit realistic images | P-H3-Image, Krea 2 |
 | To keep a character or product from a reference image | Qwen Image 2.1, FLUX.3 Image Klein, P-H3-Image |
@@ -665,9 +665,9 @@ Click the base model in the bottom-left and choose one.
 
 ## All models
 
-In "Select tool", click the coin icon "**Points**" to list only the models that use Points. The last column is roughly how many Points one image costs with the default settings; higher resolutions cost more, and the actual cost is shown again before you send.
+In "Select tool", click the coin icon "**Credits**" to list only the models that use Credits. The last column is roughly how many Credits one image costs with the default settings; higher resolutions cost more, and the actual cost is shown again before you send.
 
-| Model | Good at | Extras | Cost per image (Points) |
+| Model | Good at | Extras | Cost per image (Credits) |
 | --- | --- | --- | --- |
 | [P-H3-Image](#h-ph3) | Realistic photography, cinematic looks, graphic design | Multiple reference images, editing | 49 |
 | [Qwen Image 2.1](#h-qwen21) {{Most used}} | Reference-guided generation | Reference images, LoRA | 26 |
@@ -1075,9 +1075,9 @@ People who want lots of freedom and to create varied effects with extensions.
 
 ## SeedVR2 Image (upscaling) {#h-seedvr-image}
 
-ByteDance's **upscaling tool**: when an image is too small or not sharp enough, it enlarges it and **restores natural detail**. It can't generate new images; it only works on existing ones, whether generated images or your own photos. Each run costs about 80 Points by default.
+ByteDance's **upscaling tool**: when an image is too small or not sharp enough, it enlarges it and **restores natural detail**. It can't generate new images; it only works on existing ones, whether generated images or your own photos. Each run costs about 80 Credits by default.
 
-There's the same tool for video; see SeedVR2 in [Points video models](#m-video).
+There's the same tool for video; see SeedVR2 in [Credit video models](#m-video).
 
 :::tip Who it's for
 People who already have an image they like, but the resolution isn't enough for printing, wallpaper or large displays.
@@ -1086,18 +1086,18 @@ People who already have an image they like, but the resolution isn't enough for 
 },
 
 "m-video": {
-  src: "d9f7236b", t: "Points video models",
+  src: "d9f7236b", t: "Credit video models",
   d: "Features and usage of MiniMax H3, MiniMax H3 Turbo, LTX 2.5, Wan 2.2, Wan Animate 2, SCAIL 2 and SeedVR2 compared.",
   body: `
 Want to generate from reference images and videos? Make first-and-last-frame videos? Have a character copy a dance? With so many video models, knowing each one's strengths saves a lot of effort.
 
-Models differ in features, how to write prompts, how many Points they use and what material they accept. For example, MiniMax H3 can be steered by reference images, videos and audio at the same time, and you can quickly reference assets in the prompt with "@" — ideal for work that needs a **consistent** character, scene, motion or voice.
+Models differ in features, how to write prompts, how many Credits they use and what material they accept. For example, MiniMax H3 can be steered by reference images, videos and audio at the same time, and you can quickly reference assets in the prompt with "@" — ideal for work that needs a **consistent** character, scene, motion or voice.
 
 ## How to choose
 
 | I want… | Suggested models |
 | --- | --- |
-| To try several cheap versions first | LTX 2.5 (about 165 Points), MiniMax H3 Turbo (about 313 Points) |
+| To try several cheap versions first | LTX 2.5 (about 165 Credits), MiniMax H3 Turbo (about 313 Credits) |
 | To keep a character consistent using several reference images, videos and audio | MiniMax H3 |
 | Quick tests of motion and composition before the final version | MiniMax H3 Turbo |
 | To set the opening and closing frames | LTX 2.5, MiniMax H3 |
@@ -1110,12 +1110,12 @@ Models differ in features, how to write prompts, how many Points they use and wh
 
 ## All models
 
-In "Select tool", click the coin icon "**Points**" to list only the models that use Points. The last column is roughly how many Points one generation costs with the default settings; longer videos and higher resolutions cost more, and the actual cost is shown again before you send.
+In "Select tool", click the coin icon "**Credits**" to list only the models that use Credits. The last column is roughly how many Credits one generation costs with the default settings; longer videos and higher resolutions cost more, and the actual cost is shown again before you send.
 
-| Model | Strength | Accepted material | Default cost (Points) |
+| Model | Strength | Accepted material | Default cost (Credits) |
 | --- | --- | --- | --- |
 | [MiniMax H3](#h-minimax) {{Most used}} | Multiple references, consistency | Reference images, videos and audio; supports first & last frames | 626 |
-| [MiniMax H3 Turbo](#h-minimax-turbo) | A fast version of H3: quicker and uses fewer Points | Similar to MiniMax H3 | 313 |
+| [MiniMax H3 Turbo](#h-minimax-turbo) | A fast version of H3: quicker and uses fewer Credits | Similar to MiniMax H3 | 313 |
 | [LTX 2.5](#h-ltx) | Cheaper first & last frames, higher quality, can generate audio | Start image, last frame image | 165 |
 | [Wan 2.2](#h-wan22) | Lots of effect LoRAs | Start image | 380 |
 | [Wan Animate 2](#h-wananimate) | Makes an image's character perform like a video | Source image, driving video | 1,809 |
@@ -1160,7 +1160,7 @@ When you need lots of generations that keep a particular character, scene, motio
 
 [i 620]
 
-The **fast version** of MiniMax H3: slightly lower quality but quicker to generate, at about 313 Points by default, roughly half of MiniMax H3. Since 2026/11/05 it runs on Pika H3 Flex, with better quality and motion. It's currently marked as a "Beta" feature.
+The **fast version** of MiniMax H3: slightly lower quality but quicker to generate, at about 313 Credits by default, roughly half of MiniMax H3. Since 2026/11/05 it runs on Pika H3 Flex, with better quality and motion. It's currently marked as a "Beta" feature.
 
 :::tip Who it's for
 People who want to try motion and composition quickly, then make the final version with MiniMax H3 once they're happy.
@@ -1173,9 +1173,9 @@ People who want to try motion and composition quickly, then make the final versi
 Accepts a **start image** and a **last frame image**, and can **generate audio**. For first-and-last-frame videos, LTX 2.5 is **cheaper and higher quality** than MiniMax H3.
 
 :::row
-[v 146 LTX 2.5 | 720P | 235 Points]
+[v 146 LTX 2.5 | 720P | 235 Credits]
 |||
-[v 147 MiniMax H3 | 480P | 250 Points]
+[v 147 MiniMax H3 | 480P | 250 Credits]
 :::
 
 **Example**
@@ -1268,7 +1268,7 @@ In this Replace subject example, the character and the person in the video diffe
 
 [i 167]
 
-When a video is too small or unclear, SeedVR2 **upscales it naturally and repairs detail**, with 1080P and 1440P options. Images can be upscaled too; see SeedVR2 Image in [Points image models](#m-image).
+When a video is too small or unclear, SeedVR2 **upscales it naturally and repairs detail**, with 1080P and 1440P options. Images can be upscaled too; see SeedVR2 Image in [Credit image models](#m-image).
 
 :::row
 [v 168 Original]
@@ -1279,7 +1279,7 @@ When a video is too small or unclear, SeedVR2 **upscales it naturally and repair
 },
 
 "m-music": {
-  src: "ff3d00f7", t: "Points music models",
+  src: "ff3d00f7", t: "Credit music models",
   d: "Hands-on comparison of YuE2, ACE Step 1.5 XL, Stable Audio 3.0 and MiniMax Music 3.0, plus how to use YuE2's sheet-music mode.",
   body: `
 Once you've learned [music generation](#music), compare the four music models using the same prompts to see what each does best.
@@ -1288,7 +1288,7 @@ Once you've learned [music generation](#music), compare the four music models us
 
 | I want… | Suggested models |
 | --- | --- |
-| To try several cheap versions first | Stable Audio 3.0 (about 90 Points, instrumental), ACE Step 1.5 XL (about 148 Points) |
+| To try several cheap versions first | Stable Audio 3.0 (about 90 Credits, instrumental), ACE Step 1.5 XL (about 148 Credits) |
 | Natural vocals and good sound at a low price | YuE2 |
 | A new arrangement from a score | YuE2 |
 | An exact length (for example, to match a video) | ACE Step 1.5 XL, Stable Audio 3.0 |
@@ -1297,9 +1297,9 @@ Once you've learned [music generation](#music), compare the four music models us
 
 ## All models
 
-The last column is roughly how many Points one generation costs with the default settings; longer tracks cost more, and the actual cost is shown again before you send.
+The last column is roughly how many Credits one generation costs with the default settings; longer tracks cost more, and the actual cost is shown again before you send.
 
-| Model | Strengths | Prompts | Default cost (Points) |
+| Model | Strengths | Prompts | Default cost (Credits) |
 | --- | --- | --- | --- |
 | [YuE2](#h-yue) | Natural vocals, varied arrangements, good sound, cheap, can be driven by sheet music | Lyrics, style, sheet music | 250 |
 | [ACE Step 1.5 XL](#h-ace) | Fast, cheap, stable, precise length | Lyrics, style | 148 |
@@ -1568,16 +1568,16 @@ Similar to ACE Step, but **puts more weight on natural vocals**, so it sounds mo
 },
 
 "m-3d": {
-  src: "28d0ab7f", t: "Points 3D models",
-  d: "The two Points 3D models, Pixal3D and Idol: what each is good at, roughly how much one generation costs, and how to choose.",
+  src: "28d0ab7f", t: "Credit 3D models",
+  d: "The two Credit 3D models, Pixal3D and Idol: what each is good at, roughly how much one generation costs, and how to choose.",
   body: `
-To generate a 3D model you only need to upload **one image**; there's no prompt to write. For the steps and how to prepare the source image, see [3D model generation](#model-3d). This page explains the difference between the two Points 3D models.
+To generate a 3D model you only need to upload **one image**; there's no prompt to write. For the steps and how to prepare the source image, see [3D model generation](#model-3d). This page explains the difference between the two Credit 3D models.
 
 ## How to choose
 
 | I want… | Suggested model |
 | --- | --- |
-| A quick, cheap look at the result first | Idol (about 100 Points) |
+| A quick, cheap look at the result first | Idol (about 100 Credits) |
 | A faithful model with realistic surface materials | Pixal3D |
 | To import into Blender, Maya, a game engine or other ordinary 3D software | Pixal3D |
 | 3D printing | Pixal3D (.STL available) |
@@ -1585,14 +1585,14 @@ To generate a 3D model you only need to upload **one image**; there's no prompt 
 
 ## All models
 
-The last column is roughly how many Points one generation costs with the default settings; the actual cost is shown again before you send.
+The last column is roughly how many Credits one generation costs with the default settings; the actual cost is shown again before you send.
 
-| Model | Strengths | Export formats | Default cost (Points) |
+| Model | Strengths | Export formats | Default cost (Credits) |
 | --- | --- | --- | --- |
 | [Pixal3D](#h-pixal3d) {{Most used}} | Aligns point by point with the image for a faithful model, with PBR materials | .GLB, .USDZ, .STL, .OBJ, .PLY | 650 |
 | [Idol](#h-idol) | Quickly generates a Gaussian Splat model at a low cost | .SPZ, .PLY, .SOG (.GLB is experimental) | 100 |
 
-For 3D models that use Coins (Tripo, Hunyuan3D), see [Coins 3D models](#credit-3d).
+For 3D models that use Gems (Tripo, Hunyuan3D), see [Gem 3D models](#credit-3d).
 
 ## Where to find them
 
@@ -1660,18 +1660,18 @@ People who want a cheap first look at turning an image into 3D, or want a realis
 },
 
 "credit-image": {
-  src: "d56565b6", t: "Coins image models",
+  src: "d56565b6", t: "Gem image models",
   d: "14 image models from OpenAI, Google, ByteDance and others: what each is good at, roughly how much one image costs, and how to choose.",
   body: `
-:::warn Paid models: Coins required
-Every model on this page uses **Coins**; your free daily Points can't be used. For how to get Coins, see [Top up Coins](#credit-tools). To use Points instead, see the Points models in the [Model guide](#models).
+:::warn Paid models: Gems required
+Every model on this page uses **Gems**; your free daily Credits can't be used. For how to get Gems, see [Top up Gems](#credit-tools). To use Credits instead, see the Credit models in the [Model guide](#models).
 :::
 
-This page covers the image models that use **Coins**. For what Coins are, see [Points & Coins](#credits); for how to top up, see [Top up Coins](#credit-tools).
+This page covers the image models that use **Gems**. For what Gems are, see [Credits & Gems](#credits); for how to top up, see [Top up Gems](#credit-tools).
 
 ## Where to find them
 
-Open "Select tool", click the moon icon "**Coins**" at the top, then choose "**Image**" to list only the Coins image models. The moon number next to each model is **roughly how many Coins one image costs**.
+Open "Select tool", click the moon icon "**Gems**" at the top, then choose "**Image**" to list only the Gem image models. The moon number next to each model is **roughly how many Gems one image costs**.
 
 [i 622]
 
@@ -1688,7 +1688,7 @@ Open "Select tool", click the moon icon "**Coins**" at the top, then choose "**I
 
 ## All models
 
-| Model | Company | Strengths | Cost per image (Coins) |
+| Model | Company | Strengths | Cost per image (Gems) |
 | --- | --- | --- | --- |
 | [GPT Image 2.6 Sunburst](#h-gptimage) | OpenAI | Richly detailed images and precise edits, with adjustable complexity (new) | 4 |
 | [GPT Image 2.6 Flare](#h-gptimage) | OpenAI | Fast, high-quality images for quick iterations, with adjustable complexity (new) | 4 |
@@ -1717,7 +1717,7 @@ GPT Image 2.6 is faster, produces better images and follows instructions more cl
 
 Like 2.5, it comes in two kinds:
 
-| Version | Strengths | Cost per image (Coins) |
+| Version | Strengths | Cost per image (Gems) |
 | --- | --- | --- |
 | GPT Image 2.6 Sunburst | Richly detailed images and **precise edits**, for finished work and edits that keep the original's detail | 4 |
 | GPT Image 2.6 Flare | **Fast**, high-quality images, good for quick iterations | 4 |
@@ -1741,7 +1741,7 @@ At higher complexity, the image may change in ways you didn't ask for. If you on
 
 The previous version of GPT Image 2.6, also in two kinds: **Sunburst**{{Most used}} focuses on precise edits that keep the original's detail, and **Flare** is fast, good for everyday generation and quick iterations.
 
-Each image costs about **1 Coin**, making it the cheapest option in the GPT Image family. Start here if you want to try out the composition and colors cheaply before making the final version with 2.6.
+Each image costs about **1 Gem**, making it the cheapest option in the GPT Image family. Start here if you want to try out the composition and colors cheaply before making the final version with 2.6.
 
 :::tip Who it's for
 People who want GPT Image's understanding while keeping costs down.
@@ -1751,7 +1751,7 @@ People who want GPT Image's understanding while keeping costs down.
 
 ByteDance's image model. It's good at **realistic photos, materials and lighting**, with a polished, finished look, and commercial key visuals look especially cinematic. You can also add several reference images to keep a person's face and clothing consistent across different images.
 
-| Version | Strengths | Cost per image (Coins) |
+| Version | Strengths | Cost per image (Gems) |
 | --- | --- | --- |
 | Seedream 5 Pro | The best detail and finish, for final key visuals | 4 |
 | Seedream 5 Flash | Fast and cheap, good for lots of drafts and quick layer separation | 1 |
@@ -1764,7 +1764,7 @@ People making ads, product images, posters and other commercial visuals. Try dir
 
 Google's image model built on Gemini. Its biggest strength is **text in images**: from titles and slogans to whole paragraphs, it renders text clearly, in many languages. It's great for text-heavy, complex layouts such as **slides, infographics, posters and menus**.
 
-It can also combine several images into one while keeping characters consistent. At about 8 Coins per image, it's the most expensive image model here, best for finished work.
+It can also combine several images into one while keeping characters consistent. At about 8 Gems per image, it's the most expensive image model here, best for finished work.
 
 :::tip Who it's for
 People who need lots of accurate text in their images, or are making infographics and slide visuals.
@@ -1794,7 +1794,7 @@ People who want striking images with a strong style, or like trying lots of diff
 
 Meta's image model. It's good at **everyday, lifestyle images**, and can also combine several photos, add clear text to an image, or restore and tidy up old photos.
 
-At only about **1 Coin** per image, you can make several versions on a small budget and pick the one you like.
+At only about **1 Gem** per image, you can make several versions on a small budget and pick the one you like.
 
 :::tip Who it's for
 People on a limited budget who want to try lots of versions, or are making social posts and lifestyle images.
@@ -1804,7 +1804,7 @@ People on a limited budget who want to try lots of versions, or are making socia
 
 Microsoft's image model. It excels at **realistic photos**, with natural light, reflections and materials, and supports detailed retouching, which makes it good for commercial visuals.
 
-| Version | Strengths | Cost per image (Coins) |
+| Version | Strengths | Cost per image (Gems) |
 | --- | --- | --- |
 | MAI Image 2.6 | High-quality images and detailed retouching | 4 |
 | MAI Image 2.6 Flash | Fast and cheap, good for revising ideas repeatedly | 2 |
@@ -1815,7 +1815,7 @@ People who need a natural, realistic photo look, or want to make existing photos
 
 ## FLUX 3 Image {#h-flux3-image}
 
-The Coins version of Black Forest Labs' image model (the Points version is [FLUX.3 Image Klein](#m-image)). Its standout feature is **layout regions**: draw boxes to say what goes where in the image, for example "title at the top left, product at the bottom right", and the model places things accordingly.
+The Gem version of Black Forest Labs' image model (the Credit version is [FLUX.3 Image Klein](#m-image)). Its standout feature is **layout regions**: draw boxes to say what goes where in the image, for example "title at the top left, product at the bottom right", and the model places things accordingly.
 
 You don't have to draw boxes; a plain prompt works too. It also supports **editing with reference images**: add a reference image to put the same face or product into different images.
 
@@ -1827,7 +1827,7 @@ People with clear layout requirements, such as posters, ad layouts or product gr
 
 Topaz Labs' image **upscaling** tool: it enlarges images while rebuilding and restoring detail, making blurry or low-resolution images sharp. It works on photos, illustrations and AI-generated images.
 
-It **can't generate new images**; it only works on existing ones. Each run costs about 7 Coins.
+It **can't generate new images**; it only works on existing ones. Each run costs about 7 Gems.
 
 :::tip Who it's for
 People who already have an image they like, but the resolution isn't enough for printing or large displays.
@@ -1836,18 +1836,18 @@ People who already have an image they like, but the resolution isn't enough for 
 },
 
 "credit-video": {
-  src: "1a3eeaf8", t: "Coins video models",
+  src: "1a3eeaf8", t: "Gem video models",
   d: "19 video models from Seedance, Kling, Google, xAI and others: what each is good at, roughly how much one generation costs, and how to choose.",
   body: `
-:::warn Paid models: Coins required
-Every model on this page uses **Coins**; your free daily Points can't be used. For how to get Coins, see [Top up Coins](#credit-tools). To use Points instead, see the Points models in the [Model guide](#models).
+:::warn Paid models: Gems required
+Every model on this page uses **Gems**; your free daily Credits can't be used. For how to get Gems, see [Top up Gems](#credit-tools). To use Credits instead, see the Credit models in the [Model guide](#models).
 :::
 
-This page covers the video models that use **Coins**. For what Coins are, see [Points & Coins](#credits); for how to top up, see [Top up Coins](#credit-tools).
+This page covers the video models that use **Gems**. For what Gems are, see [Credits & Gems](#credits); for how to top up, see [Top up Gems](#credit-tools).
 
 ## Where to find them
 
-Open "Select tool", click the moon icon "**Coins**" at the top, then choose "**Video**" to list only the Coins video models. The moon number next to each model is **roughly how many Coins one generation costs**; longer videos and higher resolutions cost more, and the actual cost is shown again before you send.
+Open "Select tool", click the moon icon "**Gems**" at the top, then choose "**Video**" to list only the Gem video models. The moon number next to each model is **roughly how many Gems one generation costs**; longer videos and higher resolutions cost more, and the actual cost is shown again before you send.
 
 [i 624]
 
@@ -1868,7 +1868,7 @@ Open "Select tool", click the moon icon "**Coins**" at the top, then choose "**V
 
 In "What it does", **Generate** makes a new video, **Edit** changes an existing video, **Motion control** makes a character perform the moves in a reference video, and **Upscale** raises the resolution and restores detail.
 
-| Model | Company | Strengths | What it does | Cost per run (Coins) |
+| Model | Company | Strengths | What it does | Cost per run (Gems) |
 | --- | --- | --- | --- | --- |
 | [Seedance 2.5](#h-seedance25) {{Most used}} | ByteDance | Goes beyond a single shot, keeping characters and pacing steady through longer stories | Generate, Edit | 46 |
 | [Seedance 2.0](#h-seedance2) | ByteDance | Strong at cinematic action and multi-shot stories | Generate, Edit | 30 |
@@ -1894,7 +1894,7 @@ In "What it does", **Generate** makes a new video, **Edit** changes an existing 
 
 ByteDance's latest video model. It goes beyond a single shot: **even longer stories keep their characters and pacing steady**. It accepts more reference material than 2.0, so characters' faces, clothing and scenes stay more consistent across shots.
 
-At about 46 Coins per run, it's one of the most expensive video models here, best for final, longer clips.
+At about 46 Gems per run, it's one of the most expensive video models here, best for final, longer clips.
 
 :::tip Who it's for
 People making multi-shot story clips who care a lot about characters staying consistent.
@@ -1904,7 +1904,7 @@ People making multi-shot story clips who care a lot about characters staying con
 
 Strong at **cinematic action and multi-shot stories**: one generation can include transitions between several shots, along with music, ambient sound and dialogue. You can use images, videos and sound as references; for example, add a piece of music and the images and cuts follow the beat.
 
-| Version | Strengths | Cost per run (Coins) |
+| Version | Strengths | Cost per run (Gems) |
 | --- | --- | --- |
 | Seedance 2.0 | The most complete quality and motion | 30 |
 | Seedance 2.0 Fast | Faster, good for testing lots of shots and moves | 24 |
@@ -1920,7 +1920,7 @@ People who want story clips with sound. Try with Mini or Fast first, then make t
 
 Alibaba's **all-round video model**: it can generate new videos, edit existing ones (such as changing the background or clothing), and **extend** a video while keeping characters and scenes consistent, generating sound at the same time.
 
-The Points model [Wan 2.2](#m-video) is mainly about effect LoRAs; Wan 3.0 is a newer, more complete generation.
+The Credit model [Wan 2.2](#m-video) is mainly about effect LoRAs; Wan 3.0 is a newer, more complete generation.
 
 :::tip Who it's for
 People who need one model to generate, edit and extend videos.
@@ -1938,7 +1938,7 @@ People who have already drawn their key frames and want a character to move natu
 
 Black Forest Labs' video model comes in two versions:
 
-| Version | Strengths | Cost per run (Coins) |
+| Version | Strengths | Cost per run (Gems) |
 | --- | --- | --- |
 | FLUX 3 | Generates video, edits footage, or **continues** from the last few frames of a video, carrying on the action and scene | 30 |
 | FLUX 3 Max | Fast, and good at high-quality video from a first frame (generation only) | 34 |
@@ -1969,14 +1969,14 @@ A **budget version** of Kling 4.0 that generates **720P** videos with sound up t
 It doesn't support **shots**, **middle frames**, **end frames** or **voices**. If you need those, use [Kling 4.0](#h-kling4) instead.
 
 :::tip Who it's for
-People who want longer videos for fewer Coins and don't need shots or control over the closing frame.
+People who want longer videos for fewer Gems and don't need shots or control over the closing frame.
 :::
 
 ## Kling 3.0 and 3.0 Omni {#h-kling3}
 
 Kling's previous generation, cheaper than 4.0:
 
-| Version | Strengths | Cost per run (Coins) |
+| Version | Strengths | Cost per run (Gems) |
 | --- | --- | --- |
 | Kling 3.0 | Makes videos from prompts, first and last frames and character elements, with good motion | 17 |
 | Kling 3.0 Omni | The most versatile: generates and edits videos, and can make a character perform the moves in a reference video (motion control) | 17 |
@@ -1984,14 +1984,14 @@ Kling's previous generation, cheaper than 4.0:
 **Omni**'s strength is "Elements": build an element from images of a character from several angles or a short clip of them, and their face stays consistent however the camera moves. You can also give an element a voice.
 
 :::tip Who it's for
-People who want Kling-style videos for fewer Coins, or need a character to perform the moves in a reference video.
+People who want Kling-style videos for fewer Gems, or need a character to perform the moves in a reference video.
 :::
 
 ## Grok Imagine Video (1.5/1.5 Lite/original) {#h-grok-video}
 
 xAI's video model, best for **short social videos**. It generates sound effects, ambient sound and speech along with the images, and its bold ideas suit memes and fun clips.
 
-| Version | Strengths | Cost per run (Coins) |
+| Version | Strengths | Cost per run (Gems) |
 | --- | --- | --- |
 | Grok Imagine Video 1.5 | More mature motion, physics and sound | 28 |
 | Grok Imagine Video 1.5 Lite | A budget version of 1.5, good for lots of test clips | 6 |
@@ -2003,25 +2003,25 @@ People making social clips, memes and funny videos who want to see results quick
 
 ## MiniMax H3 Max and Max Turbo {#h-minimax-max}
 
-Two Coins versions of MiniMax H3. Both make videos with sound from many kinds of reference material (images, videos and sound):
+Two Gem versions of MiniMax H3. Both make videos with sound from many kinds of reference material (images, videos and sound):
 
 | Version | Notes |
 | --- | --- |
 | MiniMax H3 Max | The enhanced version, with synced sound |
 | MiniMax H3 Max Turbo | The fast version at about half the cost; it now supports "Reference" material too, so it's as complete as Max |
 
-Reference material works the same way as in the Points model MiniMax H3; see [Points video models](#m-video).
+Reference material works the same way as in the Credit model MiniMax H3; see [Credit video models](#m-video).
 
 ## Topaz Starlight (Precise 2.6/Mini) {#h-topaz-starlight}
 
 Topaz Labs' video **upscaling and repair** tool. It **can't generate new videos**; it only works on existing ones:
 
-| Version | Good for | Cost per run (Coins) |
+| Version | Good for | Cost per run (Gems) |
 | --- | --- | --- |
 | Topaz Starlight Precise 2.6 | AI-generated or already-sharp video, restoring natural detail as it upscales | 20 |
 | Topaz Starlight Mini | Low-resolution, compressed or old video, repairing noise and blur | 20 |
 
-The Points upscaling tool is [SeedVR2](#m-video); you can try that first.
+The Credit upscaling tool is [SeedVR2](#m-video); you can try that first.
 
 :::tip Who it's for
 People who are already happy with a video's content and just want it to look sharper.
@@ -2030,18 +2030,18 @@ People who are already happy with a video's content and just want it to look sha
 },
 
 "credit-music": {
-  src: "524a3652", t: "Coins music models",
-  d: "ElevenLabs Music v2.5: what it's good at, roughly how much one generation costs, and how to choose between it and the Points music models.",
+  src: "524a3652", t: "Gem music models",
+  d: "ElevenLabs Music v2.5: what it's good at, roughly how much one generation costs, and how to choose between it and the Credit music models.",
   body: `
-:::warn Paid models: Coins required
-Every model on this page uses **Coins**; your free daily Points can't be used. For how to get Coins, see [Top up Coins](#credit-tools). To use Points instead, see the Points models in the [Model guide](#models).
+:::warn Paid models: Gems required
+Every model on this page uses **Gems**; your free daily Credits can't be used. For how to get Gems, see [Top up Gems](#credit-tools). To use Credits instead, see the Credit models in the [Model guide](#models).
 :::
 
-This page covers the music models that use **Coins**. For what Coins are, see [Points & Coins](#credits); for how to top up, see [Top up Coins](#credit-tools).
+This page covers the music models that use **Gems**. For what Gems are, see [Credits & Gems](#credits); for how to top up, see [Top up Gems](#credit-tools).
 
 ## Where to find them
 
-Open "Select tool", click the moon icon "**Coins**" at the top, then choose "**Music**" to list only the Coins music models. The moon number next to each model is **roughly how many Coins one generation costs**, and the actual cost is shown again before you send.
+Open "Select tool", click the moon icon "**Gems**" at the top, then choose "**Music**" to list only the Gem music models. The moon number next to each model is **roughly how many Gems one generation costs**, and the actual cost is shown again before you send.
 
 [i 627]
 
@@ -2051,15 +2051,15 @@ Open "Select tool", click the moon icon "**Coins**" at the top, then choose "**M
 | --- | --- |
 | A complete song from a plain-language description | ElevenLabs Music v2.5 |
 | Songs in English, Japanese, Spanish and other languages | ElevenLabs Music v2.5 |
-| To try with free Points first | [Points music models](#m-music) (such as ACE Step 1.5 XL and YuE2) |
+| To try with free Credits first | [Credit music models](#m-music) (such as ACE Step 1.5 XL and YuE2) |
 
 ## All models
 
-| Model | Company | Strengths | Cost per run (Coins) |
+| Model | Company | Strengths | Cost per run (Gems) |
 | --- | --- | --- | --- |
 | [ElevenLabs Music v2.5](#h-elevenlabs) | ElevenLabs | Describe the genre and lyrics in plain language to get a complete song or instrumental | 20 |
 
-To try with Points first, see [Music generation](#music) and [Points music models](#m-music).
+To try with Credits first, see [Music generation](#music) and [Credit music models](#m-music).
 
 ## ElevenLabs Music v2.5 {#h-elevenlabs}
 
@@ -2076,18 +2076,18 @@ People who want natural vocals and full arrangements, or custom music for their 
 },
 
 "credit-3d": {
-  src: "62a8cb80", t: "Coins 3D models",
+  src: "62a8cb80", t: "Gem 3D models",
   d: "Tripo H3.1, Tripo P2.0 and Hunyuan3D 3.1: what each is good at, roughly how much one generation costs, and how to choose.",
   body: `
-:::warn Paid models: Coins required
-Every model on this page uses **Coins**; your free daily Points can't be used. For how to get Coins, see [Top up Coins](#credit-tools). To use Points instead, see the Points models in the [Model guide](#models).
+:::warn Paid models: Gems required
+Every model on this page uses **Gems**; your free daily Credits can't be used. For how to get Gems, see [Top up Gems](#credit-tools). To use Credits instead, see the Credit models in the [Model guide](#models).
 :::
 
-This page covers the 3D models that use **Coins**. For what Coins are, see [Points & Coins](#credits); for how to top up, see [Top up Coins](#credit-tools).
+This page covers the 3D models that use **Gems**. For what Gems are, see [Credits & Gems](#credits); for how to top up, see [Top up Gems](#credit-tools).
 
 ## Where to find them
 
-Open "Select tool", click the moon icon "**Coins**" at the top, then choose "**3D**" to list only the Coins 3D models. The moon number next to each model is **roughly how many Coins one generation costs**, and the actual cost is shown again before you send.
+Open "Select tool", click the moon icon "**Gems**" at the top, then choose "**3D**" to list only the Gem 3D models. The moon number next to each model is **roughly how many Gems one generation costs**, and the actual cost is shown again before you send.
 
 [i 628]
 
@@ -2098,11 +2098,11 @@ Open "Select tool", click the moon icon "**Coins**" at the top, then choose "**3
 | A complex character or object, with parts I can edit separately | Tripo H3.1 |
 | A lightweight model for a game or app | Tripo P2.0 |
 | To use several photos from different angles, or just a text description | Hunyuan3D 3.1 |
-| To try with free Points first | [Points 3D models](#m-3d) (Pixal3D, Idol) |
+| To try with free Credits first | [Credit 3D models](#m-3d) (Pixal3D, Idol) |
 
 ## All models
 
-| Model | Company | Strengths | Cost per run (Coins) |
+| Model | Company | Strengths | Cost per run (Gems) |
 | --- | --- | --- | --- |
 | [Tripo H3.1](#h-tripo-h31) | Tripo | More complete detail on complex characters and objects; can split the model into parts | 16 |
 | [Tripo P2.0](#h-tripo-p20) {{Most used}} | Tripo | Low polygon count and clean structure (supports quads), good for games, mobile and VR | 48 |
@@ -2122,7 +2122,7 @@ People with complex characters or props, or who want to take the model apart to 
 
 Tripo's **lightweight** model: a low polygon count and clean structure, with support for **quads** (the faces most 3D software and animation rigging prefer), so it's ready for games, mobile apps and VR without extra cleanup.
 
-It has less detail than H3.1, but the files are small and easy to work with. Each run costs about 48 Coins.
+It has less detail than H3.1, but the files are small and easy to work with. Each run costs about 48 Gems.
 
 :::tip Who it's for
 People putting models into a game engine or app who care about file size and polygon count.
