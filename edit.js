@@ -241,6 +241,7 @@ function paintWho() {
   if (!me) { who.innerHTML = ''; return; }
   const r = myRole();
   who.innerHTML = `${r ? `<a class="ed-helplink" href="#help" title="使用說明"${/^#help/.test(location.hash) ? ' aria-current="page"' : ''}>${ic('help')}<span>使用說明</span></a>` : ''}
+    ${r ? bellHtml() : ''}
     <span class="ed-me"><b>${esc(me.name)}</b><small>${r ? ROLES[r] : '沒有編輯權限'}</small></span>
     <button type="button" class="icon-btn" data-act="logout" aria-label="登出" title="登出">${ic('logout')}</button>`;
 }
@@ -357,7 +358,7 @@ function viewPages() {
   const changed = ids.filter(modToday).length;
   const stale = ids.filter(enStale).length;
   const fbtn = (key, label, n) => `<button type="button" class="ed-filter" data-act="page-filter" data-f="${key}" aria-pressed="${pageFilter === key}">${label}<span>${n}</span></button>`;
-  return `${tabs('pages')}${noticeBar()}
+  return `${tabs('pages')}${noticeBar()}${dueBar()}
     <div class="ed-head"><div><h1>頁面</h1><p class="ed-hint">點頁面名稱開始編輯；按住左邊的 ${ic('grip', 'ic sm')} 拖曳，可以調整在左側目錄裡的順序，或拖進別的分類。按 ${ic('listadd', 'ic sm')} 記下某篇要修改的地方。${LIVE ? '修改儲存後，說明中心馬上就會更新。' : '標示「今天修改」「新頁面」的是這台電腦上的示範修改。'}</p></div></div>
     <div class="ed-pagebar">
       <label class="ed-pageq">${ic('search')}<span class="vh">找頁面</span><input type="search" id="pageQ" placeholder="找頁面：輸入標題或網址代號" value="${esc(pageQuery)}" autocomplete="off"></label>
@@ -1392,6 +1393,11 @@ function viewHelp() {
       <li>每一列可以直接改<b>優先級</b>和<b>製作狀態</b>（還沒開始、撰寫中、待確認、完成）。完成的會收到下方「已完成」。</li>
       <li>按<b>開始寫</b>會在預計的位置開一篇新頁面並帶入暫定標題，存檔後這個待辦會連到那一頁。</li>
       <li><b>修改文章</b>：已經有的文章想改但還沒空改，在「頁面」列表那篇右邊按 ${ic('listadd', 'ic sm')}，寫下要改什麼就加進待辦；有待辦的頁面會顯示「待修改」。打開那篇編輯時，上方會列出它的修改待辦，改好按「完成」。</li>
+      <li><b>負責人與期限</b>：新增或修改待辦時可以選<b>負責人</b>、填<b>期限</b>。每一列會顯示負責人和還剩幾天：3 天內到期是黃色、已逾期是紅色。清單上方可以篩選「我負責的」「未指派」「7 天內到期」「已逾期」，或選某個人只看他負責的（篩選時不能拖曳排序）。</li>
+      <li><b>@ 標註</b>：在待辦備註、布告欄的內容和回覆裡打 <b>@</b>，會列出編輯者可以選（上下鍵選、Enter 帶入）。被 @ 到的人會收到通知。</li>
+      <li><b>通知</b>：被指派、被 @ 提到、自己負責的待辦 3 天內到期或已逾期，右上角的 ${ic('bell', 'ic sm')} 會出現數字，點開可以看全部。打開編輯後台時有新通知，會自動跳出來；快到期的提醒每天跳一次，「頁面」上方也會提醒。</li>
+      <li><b>草稿</b>：「草稿與封存」裡每篇草稿都顯示負責人和期限，按「期限與負責人」設定（記在待辦清單，和這篇草稿連在一起）。</li>
+      <li>布告欄最上方會列出 7 天內到期和已逾期的待辦，大家都看得到。</li>
       <li><b>功能許願池</b>：想讓網站或編輯後台新增、修改的功能寫在這裡，可以加標籤（例如 #新功能、#修正錯誤）。點標籤只看那一類；同意別人的想法按 <b>+1</b>，票多的排前面。</li>
       <li>願望的處理狀態由主管理員更新；自己寫的願望自己可以修改或刪除。</li></ul>`)}
     ${sec('2-2. 訪客問卷與吉吉', `<ul>
@@ -1683,6 +1689,57 @@ const priRank = (t) => (t.pri in PRI_RANK ? PRI_RANK[t.pri] : 1);
 const openTodos = (kind) => S.todos.filter((t) => t.status !== 'done' && (!kind || todoKind(t) === kind))
   .map((t, i) => [t, i]).sort((a, b) => priRank(a[0]) - priRank(b[0]) || a[1] - b[1]).map((x) => x[0]);
 const fixesFor = (id) => S.todos.filter((t) => t.status !== 'done' && todoKind(t) === 'edit' && t.page === id);
+// 期限與負責人（2026-12-07 使用者要求）：待辦多了 due（YYYY-MM-DD）、who（負責人員工編號）、whoName、
+// whoBy／whoByNo／whoAt（誰在什麼時候指派的，通知用）、pings（備註裡 @ 到的人：[{ no, by, byNo, at }]）
+const SOON_DAYS = 3;   // 幾天內算「快到期」：通知、標成黃色
+const WEEK_DAYS = 7;   // 布告欄「即將截止」、篩選「7 天內到期」
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const daysTo = (due) => {
+  const [y, m, d] = String(due || '').split('-').map(Number);
+  if (!y || !m || !d) return null;
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  return Math.round((new Date(y, m - 1, d) - t) / 864e5);
+};
+function dueText(due) {
+  const n = daysTo(due);
+  if (n == null) return '';
+  const [, m, d] = due.split('-').map(Number);
+  return n < 0 ? `已逾期 ${-n} 天（${m}/${d}）` : n === 0 ? `今天截止（${m}/${d}）` : n === 1 ? `明天截止（${m}/${d}）` : `${m}/${d} 截止${n <= WEEK_DAYS ? `（${n} 天後）` : ''}`;
+}
+const dueLevel = (t) => { const n = t.status === 'done' ? null : daysTo(t.due); return n == null ? '' : n < 0 ? ' over' : n <= SOON_DAYS ? ' soon' : ''; };
+const dueChip = (t) => (t.due ? `<span class="chip ed-due${dueLevel(t)}">${ic('calendar', 'ic sm')}${dueText(t.due)}</span>` : '');
+const editorName = (no, fallback) => { const e = S.editors.find((x) => x.no === no); return e ? e.name : fallback || ''; };
+const whoChip = (t) => (t.who
+  ? `<span class="chip ed-whochip${me && t.who === me.no ? ' mine' : ''}" title="負責人">${ic('user', 'ic sm')}${esc(editorName(t.who, t.whoName))}${me && t.who === me.no ? '（你）' : ''}</span>`
+  : '<span class="chip ed-whochip none" title="還沒指派負責人">未指派</span>');
+const todoHref = (t) => (todoKind(t) === 'edit' ? '#todo/edit' : '#todo');
+// @ 標註：文字裡出現「@編輯者名稱」就算提到那個人
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// 名稱長的先比（「@測試編輯」不會被當成提到「測試」）
+const atNames = () => S.editors.map((e) => e.name).filter(Boolean).sort((a, b) => b.length - a.length);
+const atRe = (names) => new RegExp('@(' + names.map(reEsc).join('|') + ')', 'g');
+function mentioned(text) {
+  const names = atNames();
+  if (!names.length) return [];
+  const hit = new Set([...String(text || '').matchAll(atRe(names))].map((m) => m[1]));
+  return S.editors.filter((e) => hit.has(e.name));
+}
+function atHtml(text) {
+  const names = atNames().map(esc);
+  const h = esc(text);
+  return names.length ? h.replace(atRe(names), '<span class="ed-at">@$1</span>') : h;
+}
+// 待辦清單的篩選：'' 全部、me 我負責的、none 未指派、soon 7 天內到期、over 已逾期、p:員工編號 某人負責的
+let todoF = '';
+function todoMatch(t) {
+  if (!todoF) return true;
+  if (todoF === 'me') return t.who === me.no;
+  if (todoF === 'none') return !t.who;
+  if (todoF === 'soon') { const n = daysTo(t.due); return n != null && n <= WEEK_DAYS; }
+  if (todoF === 'over') { const n = daysTo(t.due); return n != null && n < 0; }
+  if (todoF.startsWith('p:')) return t.who === todoF.slice(2);
+  return true;
+}
 // 可以選來修改的頁面（照目錄順序，不含系統頁面）
 function pageChoices(cur) {
   const ids = [];
@@ -1714,7 +1771,7 @@ function viewTodo(sub) {
       ${seg('#todo', !wish && kind === 'new', '新增文章', nNew)}${seg('#todo/edit', !wish && kind === 'edit', '修改文章', nEdit)}${seg('#todo/wish', wish, '功能許願池', nWish)}</div>
     ${wish ? wishList() : todoList(kind)}`;
 }
-function todoRow(t) {
+function todoRow(t, canDrag = true) {
   const fix = todoKind(t) === 'edit';
   const page = t.page && S.pages[t.page];
   const done = t.status === 'done';
@@ -1722,8 +1779,8 @@ function todoRow(t) {
     ? (page ? `要修改「${esc(page.n || page.t)}」` : '要修改的頁面已經不在目錄上')
     : `預計放在「${esc(placeLabel(t.key, t.where))}」`;
   return `<li data-id="${t.id}" class="ed-todo"><div class="ed-item">
-    ${done ? '' : `<button type="button" class="icon-btn sm ed-grip" data-drag="${t.id}" data-list="todos" aria-label="拖曳調整「${esc(t.t)}」的順序（也可以按上下鍵）" title="拖曳調整順序">${ic('grip')}</button>`}
-    <span class="ed-name"><span><b>${esc(t.t)}</b><small>${where}・${esc(t.by)} 在 ${fmt(t.at)} 新增</small>${t.note ? `<small class="ed-note-txt">${esc(t.note)}</small>` : ''}</span></span>
+    ${done || !canDrag ? '' : `<button type="button" class="icon-btn sm ed-grip" data-drag="${t.id}" data-list="todos" aria-label="拖曳調整「${esc(t.t)}」的順序（也可以按上下鍵）" title="拖曳調整順序">${ic('grip')}</button>`}
+    <span class="ed-name"><span><b>${esc(t.t)}</b><span class="ed-todo-meta">${whoChip(t)}${dueChip(t)}</span><small>${where}・${esc(t.by)} 在 ${fmt(t.at)} 新增${t.who && t.whoBy ? `・${esc(t.whoBy)} 指派` : ''}</small>${t.note ? `<small class="ed-note-txt">${atHtml(t.note)}</small>` : ''}</span></span>
     <span class="ed-row-acts">
       <select class="ed-mini" data-act="todo-pri" data-id="${t.id}" data-pri="${t.pri}" aria-label="「${esc(t.t)}」的優先級">${opts({ high: '優先：高', mid: '優先：中', low: '優先：低' }, t.pri)}</select>
       <select class="ed-mini" data-act="todo-status" data-id="${t.id}" data-st="${t.status}" aria-label="「${esc(t.t)}」的製作狀態">${opts(TODO_STATUS, t.status)}</select>
@@ -1733,10 +1790,21 @@ function todoRow(t) {
     </span></div></li>`;
 }
 function todoList(kind) {
-  const open = openTodos(kind), done = S.todos.filter((t) => t.status === 'done' && todoKind(t) === kind);
-  const empty = kind === 'edit' ? '目前沒有要修改的文章。按「新增要修改的文章」，或在「頁面」列表文章右邊的按鈕記下要改的地方。' : '目前沒有待辦的文章。按「新增要寫的文章」記下想寫的主題。';
-  return `${open.length ? `<ul class="ed-list ed-todos" data-key="todos" data-list="todos">${open.map(todoRow).join('')}</ul>` : `<p class="ed-hint ed-empty">${empty}</p>`}
-    ${done.length ? `<details class="ed-done"><summary>已完成（${done.length}）</summary><ul class="ed-list ed-todos">${done.map(todoRow).join('')}</ul></details>` : ''}`;
+  const all = openTodos(kind);
+  if (todoF.startsWith('p:') && !S.editors.some((e) => e.no === todoF.slice(2))) todoF = '';
+  let open = all.filter(todoMatch);
+  // 依期限篩選時，照期限先後排；其他時候照拖曳排好的順序
+  if (todoF === 'soon' || todoF === 'over') open = open.slice().sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+  const done = S.todos.filter((t) => t.status === 'done' && todoKind(t) === kind && todoMatch(t));
+  const empty = todoF ? '沒有符合篩選的待辦。' : kind === 'edit' ? '目前沒有要修改的文章。按「新增要修改的文章」，或在「頁面」列表文章右邊的按鈕記下要改的地方。' : '目前沒有待辦的文章。按「新增要寫的文章」記下想寫的主題。';
+  const n = (f) => { const keep = todoF; todoF = f; const c = all.filter(todoMatch).length; todoF = keep; return c; };
+  const btn = (f, label) => `<button type="button" class="ed-filter" data-act="tf" data-f="${f}" aria-pressed="${todoF === f}">${label}${f ? `<span>${n(f)}</span>` : ''}</button>`;
+  const bar = all.length ? `<div class="ed-tagbar ed-tfbar" role="group" aria-label="篩選待辦">
+      ${btn('', '全部')}${btn('me', '我負責的')}${btn('none', '未指派')}${btn('soon', `${WEEK_DAYS} 天內到期`)}${btn('over', '已逾期')}
+      <label class="ed-tfwho"><span class="vh">依負責人篩選</span><select class="ed-mini" data-act="tf-who"><option value="">負責人：所有人</option>${S.editors.map((e) => `<option value="p:${esc(e.no)}"${todoF === 'p:' + e.no ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label>
+    </div>${todoF ? `<p class="ed-hint">篩選中只能看，不能拖曳排序；按「全部」回到完整清單。</p>` : ''}` : '';
+  return `${bar}${open.length ? `<ul class="ed-list ed-todos" data-key="todos" data-list="todos">${open.map((t) => todoRow(t, !todoF)).join('')}</ul>` : `<p class="ed-hint ed-empty">${empty}</p>`}
+    ${done.length ? `<details class="ed-done"><summary>已完成（${done.length}）</summary><ul class="ed-list ed-todos">${done.map((t) => todoRow(t)).join('')}</ul></details>` : ''}`;
 }
 // 拖曳或上下鍵：把待辦移到同一種（新增／修改）未完成清單的第 j 個，另一種的順序不變
 function moveTodo(id, j) {
@@ -1789,11 +1857,17 @@ function wishList() {
 const itemDlg = document.getElementById('itemDlg');
 const itemForm = document.getElementById('itemForm');
 let itemEdit = null;
-function openItem(kind, id, fixPage) {
+// 待辦的「負責人」「期限」欄位（新增文章、修改文章兩種都有）
+const whoDueFields = (x) => `<div class="ed-fields-2">
+        <label class="ed-f"><span>負責人</span><select name="who"><option value="">未指派</option>${S.editors.map((e) => `<option value="${esc(e.no)}"${x && x.who === e.no ? ' selected' : ''}>${esc(e.name)}${me && e.no === me.no ? '（我）' : ''}</option>`).join('')}</select></label>
+        <label class="ed-f"><span>期限<small>（可不填）</small></span><input type="date" name="due" value="${esc((x && x.due) || '')}"></label></div>`;
+// preset：從別的地方開新待辦時先帶入的內容（例如草稿的「期限與負責人」：{ t, key, page, status }）
+function openItem(kind, id, fixPage, preset) {
   const x = id ? S[kind].find((v) => v.id === id) : null;
   if (id && !x) return;
   const fix = kind === 'todos' && (x ? todoKind(x) === 'edit' : fixPage !== undefined);
-  itemEdit = { kind, id, fix };
+  itemEdit = { kind, id, fix, preset: x ? null : preset || null };
+  const pre = itemEdit.preset || {};
   const acts = '<p class="ed-err" role="alert"></p><div class="ed-dlg-acts"><button class="ed-btn" value="cancel" formnovalidate>取消</button><button class="ed-btn ed-primary" value="ok">' + (x ? '儲存' : '新增') + '</button></div>';
   if (fix) {
     const cur = x ? x.page : fixPage;
@@ -1805,15 +1879,17 @@ function openItem(kind, id, fixPage) {
       <div class="ed-fields-2">
         <label class="ed-f"><span>優先級</span><select name="pri">${opts(PRI, x ? x.pri : 'mid')}</select></label>
         <label class="ed-f"><span>製作狀態</span><select name="status">${opts(TODO_STATUS, x ? x.status : 'todo')}</select></label></div>
-      <label class="ed-f"><span>備註<small>（可不填）</small></span><textarea name="note" rows="3" maxlength="500" placeholder="在哪一段、要改成怎樣、參考資料…">${esc(x ? x.note || '' : '')}</textarea></label>${acts}`;
+      ${whoDueFields(x)}
+      <label class="ed-f"><span>備註<small>（可不填；打 @ 可以標註編輯者，對方會收到通知）</small></span><textarea name="note" rows="3" maxlength="500" data-mention placeholder="在哪一段、要改成怎樣、參考資料…">${esc(x ? x.note || '' : '')}</textarea></label>${acts}`;
   } else if (kind === 'todos') {
     itemForm.innerHTML = `<h2 id="itemDlgT">${x ? '修改待辦' : '新增要寫的文章'}</h2>
-      <label class="ed-f"><span>文章標題（暫定）</span><input name="t" required maxlength="80" value="${esc(x ? x.t : '')}"></label>
-      <label class="ed-f"><span>預計放在哪裡</span><select name="key"><option value="">還沒決定</option>${allLists().map((l) => `<option value="${l.key}"${x && x.key === l.key ? ' selected' : ''}>${esc(l.label)}</option>`).join('')}</select></label>
+      <label class="ed-f"><span>文章標題（暫定）</span><input name="t" required maxlength="80" value="${esc(x ? x.t : pre.t || '')}"></label>
+      <label class="ed-f"><span>預計放在哪裡</span><select name="key"><option value="">還沒決定</option>${allLists().map((l) => `<option value="${l.key}"${(x ? x.key : pre.key) === l.key ? ' selected' : ''}>${esc(l.label)}</option>`).join('')}</select></label>
       <div class="ed-fields-2">
         <label class="ed-f"><span>優先級</span><select name="pri">${opts(PRI, x ? x.pri : 'mid')}</select></label>
-        <label class="ed-f"><span>製作狀態</span><select name="status">${opts(TODO_STATUS, x ? x.status : 'todo')}</select></label></div>
-      <label class="ed-f"><span>備註<small>（可不填）</small></span><textarea name="note" rows="3" maxlength="500" placeholder="要寫的重點、參考資料、誰負責…">${esc(x ? x.note || '' : '')}</textarea></label>${acts}`;
+        <label class="ed-f"><span>製作狀態</span><select name="status">${opts(TODO_STATUS, x ? x.status : pre.status || 'todo')}</select></label></div>
+      ${whoDueFields(x)}
+      <label class="ed-f"><span>備註<small>（可不填；打 @ 可以標註編輯者，對方會收到通知）</small></span><textarea name="note" rows="3" maxlength="500" data-mention placeholder="要寫的重點、參考資料…">${esc(x ? x.note || '' : '')}</textarea></label>${acts}`;
   } else {
     itemForm.innerHTML = `<h2 id="itemDlgT">${x ? '修改願望' : '許願：想要的功能'}</h2>
       <label class="ed-f"><span>想要什麼</span><input name="t" required maxlength="80" placeholder="例如：圖庫可以一次上傳多張" value="${esc(x ? x.t : '')}"></label>
@@ -1837,6 +1913,19 @@ itemDlg.addEventListener('close', () => {
   else if (ed.kind === 'todos') { Object.assign(v, { key: el.key.value, where: el.key.value ? placeLabel(el.key.value) : '', pri: el.pri.value, status: el.status.value }); }
   else { v.tags = parseTags(el.tags.value); if (el.status) v.status = el.status.value; }
   const x = ed.id && S[ed.kind].find((y) => y.id === ed.id);
+  if (ed.kind === 'todos') {
+    if (!x && ed.preset && ed.preset.page && S.pages[ed.preset.page]) v.page = ed.preset.page;
+    v.due = /^\d{4}-\d{2}-\d{2}$/.test(el.due.value) ? el.due.value : '';
+    // 負責人：換人時記下誰指派、什麼時候指派（被指派的人會收到通知）
+    const who = S.editors.some((e) => e.no === el.who.value) ? el.who.value : '';
+    v.who = who;
+    v.whoName = who ? editorName(who) : '';
+    if (who !== ((x && x.who) || '')) Object.assign(v, who ? { whoBy: me.name, whoByNo: me.no, whoAt: now() } : { whoBy: '', whoByNo: '', whoAt: '' });
+    // @ 標註：備註裡新提到的人記進 pings（拿掉 @ 的人就移除）
+    const names = mentioned(v.note);
+    const old = ((x && x.pings) || []).filter((p) => names.some((e) => e.no === p.no));
+    v.pings = [...old, ...names.filter((e) => !old.some((p) => p.no === e.no)).map((e) => ({ no: e.no, by: me.name, byNo: me.no, at: now() }))];
+  }
   if (x) Object.assign(x, v);
   else {
     const item = { id: uid(), ...v, by: me.name, byNo: me.no, at: now() };
@@ -1844,7 +1933,10 @@ itemDlg.addEventListener('close', () => {
     else S.wishes.unshift({ status: 'new', votes: [], ...item });
   }
   persist();
-  toast(x ? `已更新「${v.t}」。` : ed.fix ? `已加到「修改文章」待辦：「${v.t}」。` : ed.kind === 'todos' ? `已加到待辦清單的最後面：「${v.t}」。` : `已許願：「${v.t}」。`);
+  const told = v.whoAt && v.who && v.who !== me.no ? `已指派給 ${v.whoName}，對方打開編輯後台會收到通知。` : '';
+  const pinged = (v.pings || []).filter((p) => p.byNo === me.no && p.no !== me.no && p.no !== v.who && Date.now() - Date.parse(p.at) < 5000).map((p) => editorName(p.no));
+  const extra = told + (pinged.length ? `已通知 ${pinged.join('、')}。` : '');
+  toast((x ? `已更新「${v.t}」。` : ed.fix ? `已加到「修改文章」待辦：「${v.t}」。` : ed.kind === 'todos' ? `已加到待辦清單的最後面：「${v.t}」。` : `已許願：「${v.t}」。`) + extra);
   render();
 });
 function todoAct(a, id) {
@@ -1919,7 +2011,8 @@ function viewShelf(route) {
   return `${tabs('shelf')}<div class="ed-head"><div><h1>草稿與封存</h1><p class="ed-hint">說明中心看不到的頁面都在這裡。</p></div></div>
     <nav class="ed-jump" aria-label="跳到">${[['drafts', '草稿', drafts.length], ['archive', '封存', S.archive.length], ['trash', '最近刪除', S.trash.length]].map(([k, t, n]) => `<a href="#${k}"${route === k ? ' aria-current="true"' : ''}>${t}<span class="chip">${n}</span></a>`).join('')}</nav>
     ${sec('sh-drafts', 'pencil', `草稿（${drafts.length}）`, '還沒寫完、先不公開的頁面，留在目錄裡原本的位置。寫好後進入頁面，取消勾選「草稿」再儲存就會公開。',
-      drafts.length ? `<ul class="ed-list">${drafts.map((id) => { const p = S.pages[id]; return `<li class="ed-item"><a class="ed-name" href="#edit/${id}">${ic(p.icon || 'file')}<span><b>${esc(p.n || p.t)}<span class="chip ed-draft">草稿</span></b><small>${esc(placeName(locate(id).key))}</small></span></a></li>`; }).join('')}</ul>` : '<p class="ed-hint">目前沒有草稿。</p>')}
+      drafts.length ? `<ul class="ed-list">${drafts.map((id) => { const p = S.pages[id]; const t = draftTodo(id); return `<li class="ed-item"><a class="ed-name" href="#edit/${id}">${ic(p.icon || 'file')}<span><b>${esc(p.n || p.t)}<span class="chip ed-draft">草稿</span></b><span class="ed-todo-meta">${t ? whoChip(t) + dueChip(t) : '<span class="chip ed-whochip none">未指派</span>'}</span><small>${esc(placeName(locate(id).key))}</small></span></a>
+        <span class="ed-row-acts"><button type="button" class="ed-btn sm" data-act="nt-assign" data-id="${id}" title="設定這篇草稿的負責人與期限（記在待辦清單）">${ic('user')}期限與負責人</button></span></li>`; }).join('')}</ul>` : '<p class="ed-hint">目前沒有草稿。</p>')}
     ${sec('sh-archive', 'archive', `封存（${S.archive.length}）`, '暫時不用、但可能還會用到的頁面。會一直保留，不會自動清掉。勾選後按「放回目錄」回到原本的位置，或按「刪除」移到最近刪除。',
       S.archive.length ? pickList('archive', '封存', [['unarchive', 'restore', '放回目錄'], ['archive-del', 'trash', '刪除', 'ed-del']]) : '<p class="ed-hint">沒有封存的頁面。在「頁面」按封存鈕，就會放到這裡。</p>')}
     ${sec('sh-trash', 'trash', `最近刪除（${S.trash.length}）`, `從封存刪掉的頁面。保留 ${TRASH_DAYS} 天，之後自動永久清除；這段期間勾選後按「還原」會放回封存。`,
@@ -2058,6 +2151,8 @@ function loadBoard(force) {
   loadBoard.p = api('api/editor/board').then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => { posts = j.posts || []; })
     .catch(() => { if (!Array.isArray(posts)) posts = 'err'; }).then(() => {
       loadBoard.p = null;
+      paintWho();
+      maybePop();
       const h = location.hash || '#pages';
       if (!draft && (/^#board/.test(h) || isPagesHash(h))) render();
       else { const t = app.querySelector('.ed-tabs'); if (t) t.outerHTML = tabs(((h.match(/^#(\w+)/) || [])[1]) || 'pages'); }
@@ -2132,6 +2227,7 @@ function viewBoard(sub) {
   setTimeout(() => { lsSet(BOARD_SEEN, now()); const t = app.querySelector('.ed-tabs'); if (t && /^#board/.test(location.hash)) t.outerHTML = tabs('board'); }, 1500);
   return `${head}
     <nav class="ed-seg" aria-label="篩選">${BOARD_SUBS.map(([k, t]) => `<a href="#board${k ? '/' + k : ''}"${k === sub ? ' aria-current="page"' : ''}>${t}<span class="chip">${cnt[k]}</span></a>`).join('')}</nav>
+    ${dueBoard()}
     ${boardEdit && !boardEdit.id ? boardForm() : ''}
     ${list.length ? `<ul class="ed-board">${list.map((p) => postCard(p, seen)).join('')}</ul>` : `<p class="ed-hint ed-empty">${posts.length ? '這裡沒有符合的內容。' : '還沒有人發文。有想討論的事，按右上角的按鈕開始。'}</p>`}`;
 }
@@ -2146,7 +2242,7 @@ function boardForm() {
       <label class="ed-f" data-not-notice${e.kind === 'notice' ? ' hidden' : ''}><span>類別</span><select name="tag">${opts(BOARD_TAGS, e.tag || 'adjust')}</select></label>
       <label class="ed-f"><span>相關頁面<small>選填</small></span><select name="page"><option value="">（沒有特定頁面）</option>${pageChoices(e.page)}</select></label>
     </div>
-    <label class="ed-f"><span>內容</span><textarea name="body" rows="5" maxlength="4000">${esc(e.body || '')}</textarea></label>
+    <label class="ed-f"><span>內容<small>打 @ 可以標註編輯者，對方會收到通知</small></span><textarea name="body" rows="5" maxlength="4000" data-mention>${esc(e.body || '')}</textarea></label>
     <p class="ed-err" role="alert"></p>
     <div class="ed-dlg-acts"><button type="button" class="ed-btn" data-act="board-cancel">取消</button><button type="submit" class="ed-btn ed-primary">${e.id ? '儲存' : '送出'}</button></div>
   </form>`;
@@ -2164,16 +2260,16 @@ function postCard(p, seen) {
       <b>${esc(p.t)}</b>
     </div>
     <small class="ed-post-by">${esc(p.by)}・${fmt(p.at)}${p.editedAt ? '・已修改' : ''}${p.page ? `・相關頁面：${page ? `<a href="#edit/${esc(p.page)}">${esc(page.t)}</a>` : `${esc(p.page)}（已不在）`}` : ''}</small>
-    ${p.body ? `<p class="ed-post-b">${esc(p.body)}</p>` : ''}
+    ${p.body ? `<p class="ed-post-b">${atHtml(p.body)}</p>` : ''}
     <div class="ed-row-acts ed-post-acts">
       ${owner ? `<button type="button" class="ed-btn sm" data-act="board-pin" data-id="${p.id}">${ic('pin')}${p.pinned ? '取消置頂' : '置頂'}</button>` : ''}
       ${p.kind !== 'notice' && mineP ? `<button type="button" class="ed-btn sm" data-act="board-done" data-id="${p.id}">${ic('check')}${p.done ? '重新打開' : '標成已處理'}</button>` : ''}
       ${p.kind !== 'notice' ? `<button type="button" class="ed-btn sm" data-act="board-todo" data-id="${p.id}">${ic('listadd')}加到${p.page && page ? '修改' : '新增'}待辦</button>` : ''}
       ${mineP ? `<button type="button" class="icon-btn sm" data-act="board-edit" data-id="${p.id}" aria-label="修改「${esc(p.t)}」" title="修改">${ic('pencil')}</button><button type="button" class="icon-btn sm ed-del" data-act="board-del" data-id="${p.id}" aria-label="刪除「${esc(p.t)}」" title="刪除">${ic('trash')}</button>` : ''}
     </div>
-    ${p.replies.length ? `<ul class="ed-replies">${p.replies.map((r) => `<li${isNew(r) ? ' class="is-new"' : ''}><small><b>${esc(r.by)}</b>・${fmt(r.at)}${isNew(r) ? ' <span class="chip ed-new">新</span>' : ''}</small><p>${esc(r.body)}</p>
+    ${p.replies.length ? `<ul class="ed-replies">${p.replies.map((r) => `<li${isNew(r) ? ' class="is-new"' : ''}><small><b>${esc(r.by)}</b>・${fmt(r.at)}${isNew(r) ? ' <span class="chip ed-new">新</span>' : ''}</small><p>${atHtml(r.body)}</p>
       ${owner || r.byNo === me.no ? `<button type="button" class="icon-btn sm ed-del" data-act="board-rdel" data-id="${p.id}" data-reply="${r.id}" aria-label="刪除這則回覆" title="刪除回覆">${ic('trash')}</button>` : ''}</li>`).join('')}</ul>` : ''}
-    <form class="ed-reply" data-id="${p.id}"><label class="vh" for="rp-${p.id}">回覆「${esc(p.t)}」</label><textarea id="rp-${p.id}" name="body" rows="1" maxlength="2000" placeholder="回覆…（Ctrl+Enter 送出）"></textarea><button type="submit" class="ed-btn sm">回覆</button></form>
+    <form class="ed-reply" data-id="${p.id}"><label class="vh" for="rp-${p.id}">回覆「${esc(p.t)}」</label><textarea id="rp-${p.id}" name="body" rows="1" maxlength="2000" data-mention placeholder="回覆…（打 @ 可以標註編輯者，Ctrl+Enter 送出）"></textarea><button type="submit" class="ed-btn sm">回覆</button></form>
   </li>`;
 }
 async function boardAct(a, b) {
@@ -2245,6 +2341,160 @@ function setFold(keys, fold) {
   });
   saveFold();
 }
+// ---------------------------------------------------------
+// 7d. 期限、負責人與通知（2026-12-07 使用者要求）
+// - 草稿的負責人與期限記在待辦清單（連到這篇的待辦），草稿列表顯示
+// - 布告欄上方列出 7 天內到期與已逾期的待辦
+// - 通知：被指派、被 @ 提到（待辦備註、布告欄）、自己負責的待辦快到期。右上角鈴鐺；打開後台有新通知會跳出來
+//   「看過了」記在這台瀏覽器（和布告欄的「新」一樣）
+// ---------------------------------------------------------
+// 這篇草稿的待辦：還沒完成、連到這頁的，有期限的優先、期限早的優先
+function draftTodo(id) {
+  const list = S.todos.filter((t) => t.status !== 'done' && t.page === id);
+  return list.sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1)[0] || null;
+}
+function assignDraft(id) {
+  const p = S.pages[id];
+  if (!p) return;
+  const t = draftTodo(id);
+  if (t) { openItem('todos', t.id); return; }
+  const l = locate(id);
+  openItem('todos', null, undefined, { t: p.t, key: l ? l.key : '', page: id, status: 'writing' });
+  itemForm.elements.who.focus();
+}
+const soonTodos = (days) => S.todos.filter((t) => { const n = t.status === 'done' ? null : daysTo(t.due); return n != null && n <= days; })
+  .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+function dueBoard() {
+  const list = soonTodos(WEEK_DAYS);
+  if (!list.length) return '';
+  return `<section class="ed-duebox" aria-labelledby="dueBoardH"><h2 id="dueBoardH">${ic('clock')}即將截止的待辦<small>${WEEK_DAYS} 天內到期與已逾期，共 ${list.length} 項</small></h2>
+    <ul>${list.map((t) => `<li><a href="${todoHref(t)}">${esc(t.t)}</a><span class="ed-todo-meta">${whoChip(t)}${dueChip(t)}</span></li>`).join('')}</ul></section>`;
+}
+// 頁面列表上方：自己負責、快到期的待辦
+function dueBar() {
+  if (!me) return '';
+  const mine = myDue();
+  if (!mine.length) return '';
+  const over = mine.filter((t) => daysTo(t.due) < 0).length;
+  return `<div class="ed-notices" role="region" aria-label="快到期的待辦"><div class="ed-notice ed-notice-due">${ic('clock')}
+    <span><b>你負責的待辦有 ${mine.length} 項快到期${over ? `（${over} 項已逾期）` : ''}</b><small>${mine.slice(0, 3).map((t) => `「${esc(t.t)}」${dueText(t.due)}`).join('、')}${mine.length > 3 ? '…' : ''}</small></span>
+    <span class="ed-row-acts"><button type="button" class="ed-btn sm" data-act="tf" data-f="me" data-go="todo">看我的待辦</button></span></div></div>`;
+}
+const myDue = () => (me ? soonTodos(SOON_DAYS).filter((t) => t.who === me.no) : []);
+const seenKey = () => `ml-notif-seen:${me.no}`;
+const popKey = () => `ml-notif-pop:${me.no}`;
+// 指派給我、提到我的通知，新的在前
+function notifs() {
+  if (!me) return [];
+  const out = [];
+  for (const t of S.todos) {
+    if (t.status === 'done') continue;
+    if (t.who === me.no && t.whoByNo && t.whoByNo !== me.no && t.whoAt) out.push({ at: t.whoAt, icon: 'user', text: `${t.whoBy} 把待辦「${t.t}」指派給你`, href: todoHref(t), due: t });
+    for (const p of t.pings || []) if (p.no === me.no && p.byNo !== me.no) out.push({ at: p.at, icon: 'listadd', text: `${p.by} 在待辦「${t.t}」提到你`, href: todoHref(t) });
+  }
+  if (Array.isArray(posts)) {
+    const meIn = (text) => mentioned(text).some((e) => e.no === me.no);
+    for (const p of posts) {
+      if (p.byNo !== me.no && meIn(`${p.t}\n${p.body || ''}`)) out.push({ at: p.at, icon: 'megaphone', text: `${p.by} 在布告欄「${p.t}」提到你`, href: '#board', post: p.id });
+      for (const r of p.replies || []) if (r.byNo !== me.no && meIn(r.body)) out.push({ at: r.at, icon: 'message', text: `${r.by} 回覆「${p.t}」時提到你`, href: '#board', post: p.id });
+    }
+  }
+  return out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, 50);
+}
+function notifCount() {
+  if (!me) return 0;
+  const seen = lsGet(seenKey(), '');
+  return notifs().filter((n) => n.at > seen).length + myDue().length;
+}
+const bellHtml = () => { const n = notifCount(); return `<button type="button" class="icon-btn ed-bell" data-act="nt-open" aria-label="通知${n ? `，${n} 則需要注意` : ''}" title="通知">${ic('bell')}${n ? `<span class="ed-tabn new">${n > 99 ? '99+' : n}</span>` : ''}</button>`; };
+const notifDlg = document.getElementById('notifDlg');
+const notifBody = document.getElementById('notifBody');
+function openNotifs() {
+  if (!me || !notifDlg) return;
+  const seen = lsGet(seenKey(), '');
+  const due = myDue(), list = notifs();
+  notifBody.innerHTML = `<h2 id="notifDlgT">通知</h2>
+    ${due.length ? `<section class="ed-nsec"><h3>${ic('clock')}你負責、快到期的待辦</h3><ul class="ed-notifs">${due.map((t) => `<li class="is-due"><span><a href="${todoHref(t)}" data-nt-go>${esc(t.t)}</a>${dueChip(t)}</span></li>`).join('')}</ul></section>` : ''}
+    <section class="ed-nsec"><h3>${ic('bell')}指派給你、提到你的</h3>${list.length ? `<ul class="ed-notifs">${list.map((n) => `<li${n.at > seen ? ' class="is-new"' : ''}>${ic(n.icon)}<span><a href="${n.href}" data-nt-go${n.post ? ` data-post="${esc(n.post)}"` : ''}>${esc(n.text)}</a><small>${fmt(n.at)}${n.at > seen ? ' <span class="chip ed-new">新</span>' : ''}${n.due && n.due.due ? `・${dueText(n.due.due)}` : ''}</small></span></li>`).join('')}</ul>` : '<p class="ed-hint">目前沒有指派給你或提到你的內容。</p>'}</section>
+    <div class="ed-dlg-acts"><button class="ed-btn ed-primary" value="ok">知道了</button></div>`;
+  if (!notifDlg.open) notifDlg.showModal();
+  lsSet(seenKey(), now());
+  lsSet(popKey(), todayStr());
+  paintWho();
+}
+if (notifDlg) notifDlg.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-nt-go]');
+  if (!a) return;
+  notifDlg.close();
+  // 點到布告欄的通知：跳到那一則
+  if (a.dataset.post) setTimeout(() => { const el = document.getElementById('post-' + a.dataset.post); if (el) el.scrollIntoView({ block: 'center' }); }, 300);
+});
+// 打開後台時：有新的指派／提到，或今天還沒提醒過的快到期待辦，就跳出通知（每次開啟最多一次）
+let notifPopped = false;
+function maybePop() {
+  if (notifPopped || !me || !myRole() || draft || (notifDlg && notifDlg.open) || document.querySelector('dialog[open]')) return;
+  const seen = lsGet(seenKey(), '');
+  const fresh = notifs().some((n) => n.at > seen);
+  const due = myDue().length && lsGet(popKey(), '') !== todayStr();
+  if (!fresh && !due) return;
+  notifPopped = true;
+  openNotifs();
+}
+
+// @ 標註：在有 data-mention 的輸入框打 @，列出編輯者讓你選（上下鍵選、Enter 或 Tab 帶入、Esc 關掉）
+const atPop = document.createElement('ul');
+atPop.className = 'ed-atpop';
+atPop.setAttribute('role', 'listbox');
+atPop.hidden = true;
+let atState = null;
+function atQuery(el) {
+  const before = el.value.slice(0, el.selectionStart);
+  const m = before.match(/(^|[\s（(「、，,])@([^\s@]{0,20})$/);
+  return m ? { start: before.length - m[2].length - 1, q: m[2].toLowerCase() } : null;
+}
+function atHide() { atPop.hidden = true; atState = null; }
+function atShow(el) {
+  const m = atQuery(el);
+  const items = m ? S.editors.filter((e) => e.name && e.name.toLowerCase().includes(m.q)).slice(0, 8) : [];
+  if (!items.length) { atHide(); return; }
+  atState = { el, start: m.start, items, i: 0 };
+  (el.closest('dialog') || document.body).appendChild(atPop);
+  atPaint();
+  const r = el.getBoundingClientRect();
+  atPop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 260))}px`;
+  atPop.style.top = `${Math.min(r.bottom + 4, innerHeight - 40)}px`;
+  atPop.hidden = false;
+}
+function atPaint() {
+  atPop.innerHTML = atState.items.map((e, i) => `<li role="option" data-i="${i}" aria-selected="${i === atState.i}">${ic('user', 'ic sm')}${esc(e.name)}${me && e.no === me.no ? '<small>（我）</small>' : ''}</li>`).join('');
+}
+function atPick(i) {
+  const st = atState;
+  if (!st) return;
+  const e = st.items[i];
+  const el = st.el;
+  const end = el.selectionStart;
+  const ins = '@' + e.name + ' ';
+  el.value = el.value.slice(0, st.start) + ins + el.value.slice(end);
+  const pos = st.start + ins.length;
+  el.setSelectionRange(pos, pos);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  atHide();
+  el.focus();
+}
+document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-mention]')) atShow(e.target); });
+document.addEventListener('keydown', (e) => {
+  if (!atState || e.target !== atState.el) return;
+  const n = atState.items.length;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); atState.i = (atState.i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; atPaint(); }
+  else if ((e.key === 'Enter' && !e.ctrlKey && !e.metaKey) || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); atPick(atState.i); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); atHide(); }
+}, true);
+atPop.addEventListener('mousedown', (e) => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); atPick(+li.dataset.i); } });
+document.addEventListener('focusout', (e) => { if (atState && e.target === atState.el) setTimeout(() => { if (atState && document.activeElement !== atState.el) atHide(); }, 150); });
+addEventListener('scroll', () => { if (atState) atHide(); }, true);
+addEventListener('resize', () => { if (atState) atHide(); });
+
 let lastHash = location.hash;
 function render(keepDraft) {
   paintWho();
@@ -2336,6 +2586,9 @@ document.addEventListener('click', (e) => {
     else if (a === 'todo-fix') openItem('todos', null, b.dataset.id || '');
     else if (a === 'todo-done') { const t = S.todos.find((x) => x.id === b.dataset.id); if (t) { t.status = 'done'; persist(); toast('已把「' + t.t + '」標成完成。'); const box = b.closest('li'); if (box) box.remove(); } }
     else if (a === 'wish-add') openItem('wishes');
+    else if (a === 'tf') { todoF = b.dataset.f || ''; if (b.dataset.go && location.hash !== '#' + b.dataset.go) location.hash = '#' + b.dataset.go; else render(); }
+    else if (a === 'nt-open') openNotifs();
+    else if (a === 'nt-assign') assignDraft(b.dataset.id);
     else if (a.startsWith('todo-')) todoAct(a, b.dataset.id);
     else if (a.startsWith('wish-')) wishAct(a, b.dataset.id, b);
     else if (a === 'add-tag') { const inp = itemForm.elements.tags; const tags = parseTags(inp.value); if (!tags.includes(b.dataset.tag)) inp.value = [...tags, b.dataset.tag].join('、'); }
@@ -2453,6 +2706,7 @@ app.addEventListener('change', (e) => {
   }
   const sa = e.target.dataset.act;
   if (sa === 'log-by') { logF.by = e.target.value; render(); const s = app.querySelector('[data-act="log-by"]'); if (s) s.focus({ preventScroll: true }); return; }
+  if (sa === 'tf-who') { todoF = e.target.value; render(); const s = app.querySelector('[data-act="tf-who"]'); if (s) s.focus({ preventScroll: true }); return; }
   if (sa === 'todo-pri' || sa === 'todo-status' || sa === 'wish-status') {
     const x = S[sa === 'wish-status' ? 'wishes' : 'todos'].find((y) => y.id === e.target.dataset.id);
     if (!x) return;
@@ -2559,6 +2813,7 @@ async function boot() {
     }
   }
   render();
+  if (!LIVE) maybePop();
   checkUpdate();
 }
 // 程式更新通知（2026-11-26 使用者要求）：每 5 分鐘、切回這個分頁時，問伺服器 api/build 的程式版本有沒有變
