@@ -747,6 +747,12 @@ document.addEventListener('error', (e) => {
   }
 }, true);
 
+// 原圖比欄寬窄的小截圖照原尺寸顯示，不撐滿欄寬（放大會糊）；大圖照常縮到欄寬
+document.addEventListener('load', (e) => {
+  const el = e.target;
+  if (el.tagName === 'IMG' && el.naturalWidth && el.closest('.fig')) el.style.maxWidth = `${el.naturalWidth}px`;
+}, true);
+
 // 放大檢視
 const zoom = document.getElementById('zoom');
 function openZoom(img) {
