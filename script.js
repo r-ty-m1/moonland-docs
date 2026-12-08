@@ -117,7 +117,11 @@ function toggleToc(open) {
 }
 // 「付費」（Gem）用紫色，和一般標籤（新手等）分開
 const PAID = '付費';
-const tagHtml = (tag) => (tag ? `<span class="tag${tag === PAID ? ' paid' : ''}">${esc(T(tag))}</span>` : '');
+// 幣別圖示（2026-12-08 照主站）：「付費」標籤加寶石；文章標題、分組名稱裡的 Credit／Gem 前面加閃電／寶石。內文不加
+const curIc = (k) => ic(k, `ic cur cur-${k}`);
+const paidTxt = () => `${curIc('gem')}${esc(T(PAID))}`;
+const coinTitle = (s) => esc(s).replace(/\b(Credits?|Gems?)\b/g, (w) => `<span class="cur-w">${curIc(w[0] === 'C' ? 'zap' : 'gem')}${w}</span>`);
+const tagHtml = (tag) => (tag ? `<span class="tag${tag === PAID ? ' paid' : ''}">${tag === PAID ? paidTxt() : esc(T(tag))}</span>` : '');
 // 「新」「更新」標記（2026-12-04）：只有 Github版有，打包時跟上一次推送比出來的（tools/build-static.js 的 pushMarks），
 // 下一次推送換成下一批；公司網站沒有這份資料，不顯示。英文版：有英文的頁面看英文的標記，還沒翻譯的看中文的
 const MARKS = window.PUSH_MARKS || null;
@@ -135,7 +139,7 @@ function navRow(r) {
   }
   const many = r.groups.length > 1;
   const kids = r.groups.map((g) =>
-    (many && g.g ? `<div class="sub-label${g.items.some((x) => x[2] === PAID) ? ' paid' : ''}">${esc(g.g)}</div>` : '') +
+    (many && g.g ? `<div class="sub-label${g.items.some((x) => x[2] === PAID) ? ' paid' : ''}">${coinTitle(g.g)}</div>` : '') +
     g.items.map(([id, n, tag]) => `<a class="nav-child" href="#${id}" data-id="${id}"><span>${esc(n)}</span>${tagHtml(tag)}${markHtml(id)}</a>`).join('')
   ).join('');
   // 分類裡有標記的文章：分類列加一個小圓點，收合時也看得到
@@ -206,10 +210,10 @@ function metaHtml(a, id) {
 }
 
 function articleList(c) {
-  return c.groups.map((g, i) => `<h2 id="g${i}">${esc(g.g || T('這個分類的文章'))}${g.items.some((x) => x[2] === PAID) ? ` <span class="chip paid">${T(PAID)}</span>` : ''}</h2><div class="list">` +
+  return c.groups.map((g, i) => `<h2 id="g${i}">${g.g ? coinTitle(g.g) : esc(T('這個分類的文章'))}${g.items.some((x) => x[2] === PAID) ? ` <span class="chip paid">${paidTxt()}</span>` : ''}</h2><div class="list">` +
     g.items.map(([aid, n, tag]) => {
       const a = ARTICLES[aid] || {};
-      return `<a class="list-row" href="#${aid}"><span class="list-t"><b>${esc(a.t || n)}${markHtml(aid)}</b>${a.d ? `<small>${esc(a.d)}</small>` : ''}</span>${tag ? `<span class="chip ${tag === PAID ? 'paid' : 'brand'}">${esc(T(tag))}</span>` : ''}${ic('chev', 'ic chev')}</a>`;
+      return `<a class="list-row" href="#${aid}"><span class="list-t"><b>${coinTitle(a.t || n)}${markHtml(aid)}</b>${a.d ? `<small>${esc(a.d)}</small>` : ''}</span>${tag ? `<span class="chip ${tag === PAID ? 'paid' : 'brand'}">${tag === PAID ? paidTxt() : esc(T(tag))}</span>` : ''}${ic('chev', 'ic chev')}</a>`;
     }).join('') + `</div>`).join('');
 }
 
@@ -219,11 +223,14 @@ function articleView(id) {
   // 標頭圖示：分類用分類圖示；文章有選圖示（編輯後台的「標頭圖示」或目錄圖示）就顯示在標題左邊（2026-12-04）
   const icon = c ? c.icon : (a.icon && ICONS[a.icon] ? a.icon : '');
   const head = icon
-    ? `<div class="cat-head"><span class="cat-icon">${ic(icon)}</span><h1>${esc(a.t)}</h1></div>`
-    : `<h1>${esc(a.t)}</h1>`;
+    ? `<div class="cat-head"><span class="cat-icon">${ic(icon)}</span><h1>${coinTitle(a.t)}</h1></div>`
+    : `<h1>${coinTitle(a.t)}</h1>`;
   const notYet = a.untranslated ? `<div class="callout note">${T('這篇還沒有英文版，以下先顯示中文內容。')}</div>` : '';
+  let html = renderMarkup(a.body);
+  // 「Credit 與 Gem」這篇：比較表的欄名與粗體的 Credit／Gem 加圖示，讓讀者認得平台上的符號（其他文章的內文不加）
+  if (id === 'credits') html = html.replace(/<(th|strong)>(Credits?|Gems?)<\/\1>/g, (m, t, w) => `<${t}>${curIc(w[0] === 'C' ? 'zap' : 'gem')}${w}</${t}>`);
   return `${crumb(id)}${head}${metaHtml(a, id)}${a.d ? `<p class="lead">${esc(a.d)}</p>` : ''}${notYet}
-    <div class="prose"${a.untranslated ? ' lang="zh-Hant-TW"' : ''}>${renderMarkup(a.body)}</div>
+    <div class="prose"${a.untranslated ? ' lang="zh-Hant-TW"' : ''}>${html}</div>
     ${c ? articleList(c) : ''}`;
 }
 
