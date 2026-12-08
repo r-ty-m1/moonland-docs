@@ -38,7 +38,7 @@
 - 頁面上方會有 Google 的「這個應用程式是由 Google Apps Script 使用者建立」提示，這是 Google 固定會顯示的。
 - 從舊程式更新：貼上新的 `Code.gs` → 「部署 → 管理部署作業 → 編輯 → 版本：新版本 → 部署」。網址不變，網站不用改。
 
-確認部署成功：用瀏覽器打開那個網址，看到 `{"ok":true,"service":"moonland trial accounts"}` 就對了。
+確認部署成功：用**無痕視窗**打開那個網址（不加 `?ping=1`），看到的是領取頁就對了。只看到 `{"ok":true,"service":"moonland trial accounts"}` 代表 Apps Script 裡是 12/2 以前的舊程式，見下方〈排查紀錄〉。
 
 ## 每次有課程
 
@@ -65,3 +65,41 @@
 ## 改了 Code.gs
 
 在 Apps Script「部署 → 管理部署作業 → 編輯（鉛筆）→ 版本：新版本 → 部署」，網址不會變。
+
+- 一定從 `U:\_研發\tznung\moonland-docs\repo\trial-apps-script\Code.gs` 複製。`F:\RD\Moonland\moonland-docs\repo` 是搬家前的舊資料夾，裡面的 Code.gs 停在 11/24。
+- 部署前：編輯器上方的函式下拉選單要有 `refreshStatuses`。
+- 部署後：用無痕視窗打開領取網址，要看到領取頁。
+
+## 排查紀錄
+
+### 2026-12-08：領取頁只顯示 `{"ok":true,"service":"moonland trial accounts"}`
+
+**症狀**
+- 說明中心按「前往領取頁」，打開後只有一行 `{"ok":true,"service":"moonland trial accounts"}`（網址被轉到 `script.googleusercontent.com/…/echo?user_content_key=…`）。重新整理、無痕視窗都一樣。
+- 試算表按「體驗帳號 → 更新所有梯次的狀態」跳出「找不到以下指令碼函式：refreshStatuses」。
+
+**原因**
+12/7 下午 4:40 部署 8 版時，貼進 Apps Script 的是 `F:\RD\Moonland\moonland-docs\repo\trial-apps-script\Code.gs`（搬家前的舊資料夾，11/24 的版本），不是 U: 的最新版。建立新版本會把編輯器當下的程式存起來，所以 8 版就是 11/24 的舊程式：
+- 11/24 的 `doGet` 不管有沒有 `?ping=1` 都只回那一行（領取頁是 12/2 才加的）。
+- 11/24 沒有 `refreshStatuses`（12/1 才加的），所以選單和每小時的自動更新都找不到它。
+
+**怎麼查出來的**（Apps Script 左邊「執行項目」，「上端」＝編輯器裡存著的程式）
+| 時間（12/7） | 執行 | 結果 |
+|---|---|---|
+| 15:23 | `claimFromPage`（學員領帳號） | 成功：那時部署的還是有領取頁的版本 |
+| 16:26 | `refreshStatuses`（每小時） | 成功：編輯器還是新程式 |
+| 16:39 | `onOpen` | 成功 |
+| 16:40 | `refreshStatuses`（選單） | **失敗**：編輯器已經換成舊程式 |
+| 16:40 | 建立 8 版並部署 | 存進去的是舊程式 |
+| 17:26～12/8 09:26 | `refreshStatuses`（每小時） | 全部失敗 |
+| 12/8 凌晨 1:26 | `cleanupExpired` | 成功：11/24 就有這個函式，證實是 11/24～12/1 之間的程式 |
+
+再比對兩份 Code.gs：F: 那份（16 KB，11/24）沒有 `refreshStatuses`、沒有 `HtmlService`；U: 那份（111 KB，12/7）兩個都有。
+
+**修法**
+從 U: 複製 Code.gs 貼上、儲存，「部署 → 管理部署作業 → 編輯 → 新版本」部署 9 版（12/8 10:46）。網址不變，說明中心不用改。
+
+**預防**
+- F: 舊資料夾三處放了提醒檔「！舊資料夾，請改用 U 槽.txt」。
+- 「執行項目」的「版本」欄顯示的是部署**現在**的版本，不是當時跑的版本，不能拿來判斷舊執行跑的是哪一版；要看「上端」那幾筆的成功／失敗時間。
+- 程式被換成舊版時，每小時的 `refreshStatuses` 會開始失敗，Google 會寄失敗通知信到部署帳號（support@moonland.ai）。

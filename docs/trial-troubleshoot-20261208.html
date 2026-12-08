@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><title>體驗帳號領取頁排查紀錄 2026-12-08</title>
+<!-- 「體驗帳號領取頁排查紀錄（2026-12-08）.pdf」的原始檔（A4，最多兩頁）。改了之後用 Edge 另存 PDF：
+     msedge --headless --no-pdf-header-footer --print-to-pdf="..\..\體驗帳號領取頁排查紀錄（2026-12-08）.pdf" trial-troubleshoot-20261208.html -->
+<style>
+@page { size: A4; margin: 14mm 15mm; }
+* { box-sizing: border-box; }
+body { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #1d2421; font-size: 10.3pt; line-height: 1.6; margin: 0; }
+h1 { font-size: 17pt; margin: 0 0 2px; }
+.sub { color: #5b6661; margin: 0 0 10px; font-size: 10pt; }
+h2 { font-size: 12pt; margin: 12px 0 5px; padding: 4px 11px; background: #e3f6ec; border-left: 4px solid #12b866; border-radius: 3px; break-after: avoid; }
+p { margin: 4px 0; }
+ul, ol { margin: 4px 0; padding-left: 1.4em; }
+li { margin: 3px 0; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 9.2pt; background: #eef1ef; padding: 0 4px; border-radius: 3px; word-break: break-all; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 9.8pt; }
+th, td { border: 1px solid #cfd8d3; padding: 4px 8px; text-align: left; vertical-align: top; }
+th { background: #f2f5f3; }
+.bad { color: #c62828; font-weight: bold; }
+.ok { color: #12884e; font-weight: bold; }
+.box { border: 1.5px solid #12b866; border-radius: 10px; padding: 9px 14px; background: #f6fcf9; margin: 6px 0; }
+.warn { border: 1.5px solid #e2a400; border-radius: 10px; padding: 9px 14px; background: #fff8e6; margin: 6px 0; }
+.box p, .warn p { margin: 2px 0; }
+.step { display: flex; gap: 12px; padding: 7px 0; border-bottom: 1px dashed #d6dfda; break-inside: avoid; }
+.step:last-child { border-bottom: 0; }
+.step .n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #12b866; color: #fff; font-weight: bold; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+.step .b { flex: 1; }
+.step .t { font-weight: bold; font-size: 10.8pt; }
+.page { break-before: page; }
+.foot { color: #7a8680; font-size: 9pt; margin-top: 12px; }
+</style></head><body>
+
+<h1>體驗帳號領取頁排查紀錄</h1>
+<p class="sub">2026-12-08｜領取頁只顯示一行文字、試算表找不到函式</p>
+
+<h2>症狀</h2>
+<ul>
+  <li>說明中心按「前往領取頁」，打開後只有一行 <code>{"ok":true,"service":"moonland trial accounts"}</code>，網址被轉到 <code>script.googleusercontent.com/…/echo?user_content_key=…</code>。重新整理、重開瀏覽器、無痕視窗都一樣。</li>
+  <li>「體驗帳號」試算表按選單「更新所有梯次的狀態」，跳出「找不到以下指令碼函式：refreshStatuses」。</li>
+</ul>
+
+<h2>結論</h2>
+<div class="warn">
+  <p><b>12/7 下午 4:40 部署 8 版時，貼進 Apps Script 的是 F: 舊資料夾裡 11/24 的 Code.gs。</b></p>
+  <p>建立新版本會把編輯器當下的程式存起來，所以 8 版就是 11/24 的舊程式：</p>
+  <ul>
+    <li>11/24 的程式打開網址只回那一行文字。領取頁是 12/2 才加的。</li>
+    <li>11/24 的程式沒有 <code>refreshStatuses</code>（12/1 才加），選單和每小時的自動更新都找不到它。</li>
+  </ul>
+</div>
+<table>
+<tr><th style="width:52%">位置</th><th style="width:14%">日期</th><th>內容</th></tr>
+<tr><td><code>F:\RD\Moonland\moonland-docs\repo\trial-apps-script\Code.gs</code></td><td>11/24</td><td class="bad">舊版（16 KB）：沒有領取頁、沒有 refreshStatuses</td></tr>
+<tr><td><code>U:\_研發\tznung\moonland-docs\repo\trial-apps-script\Code.gs</code></td><td>12/7</td><td class="ok">最新版（111 KB）</td></tr>
+</table>
+
+<h2>排查步驟</h2>
+<div class="step"><div class="n">1</div><div class="b">
+  <div class="t">確認說明中心的連結沒帶錯</div>
+  說明中心「前往領取頁」連的是 <code>…/exec</code>，沒有 <code>?ping=1</code>。只有帶 <code>?ping=1</code> 的網址才會回那一行，所以問題不在連結。
+</div></div>
+<div class="step"><div class="n">2</div><div class="b">
+  <div class="t">確認部署網址沒變</div>
+  「部署 → 管理部署作業」裡進行中的部署：類型是「網頁應用程式」，網址開頭 <code>AKfycbxvq7v0…</code>，和說明中心設定的一樣。執行身分「我（support@moonland.ai）」、存取「所有人」，設定正確。
+</div></div>
+<div class="step"><div class="n">3</div><div class="b">
+  <div class="t">對照版本清單和程式修改紀錄</div>
+  4 版（12/1）以前的程式打開網址只回那一行；5～8 版應該都是領取頁。部署的明明是 8 版卻只回那一行，代表 <b>8 版存進去的程式本身是舊的</b>，不是部署步驟做錯。
+</div></div>
+<div class="step"><div class="n">4</div><div class="b">
+  <div class="t">看 Apps Script 的「執行項目」找出換掉的時間</div>
+  「上端」＝編輯器裡存著的程式，每小時的自動更新就是跑它。找 <code>refreshStatuses</code> 最後一次成功和第一次失敗的時間（下一頁的表）。
+</div></div>
+<div class="step"><div class="n">5</div><div class="b">
+  <div class="t">比對電腦裡的 Code.gs</div>
+  F: 舊資料夾的 Code.gs 是 11/24 的版本：沒有 <code>refreshStatuses</code>、沒有領取頁，但有 <code>cleanupExpired</code>。這和 8 版的行為完全一致。
+</div></div>
+
+<div class="page"></div>
+
+<h2>執行項目的時間線</h2>
+<table>
+<tr><th style="width:24%">時間</th><th style="width:38%">執行</th><th>結果與意義</th></tr>
+<tr><td>12/7 15:23</td><td><code>claimFromPage</code>（學員領帳號）</td><td class="ok">成功：那時部署的還是有領取頁的版本</td></tr>
+<tr><td>12/7 16:26</td><td><code>refreshStatuses</code>（每小時）</td><td class="ok">成功：編輯器還是新程式</td></tr>
+<tr><td>12/7 16:39</td><td><code>onOpen</code>（打開試算表）</td><td class="ok">成功</td></tr>
+<tr><td>12/7 16:40</td><td><code>refreshStatuses</code>（選單）</td><td class="bad">失敗：編輯器已經換成舊程式</td></tr>
+<tr><td>12/7 16:40</td><td>建立 8 版並部署</td><td class="bad">存進去的是舊程式</td></tr>
+<tr><td>12/7 17:26～12/8 09:26</td><td><code>refreshStatuses</code>（每小時）</td><td class="bad">全部失敗</td></tr>
+<tr><td>12/8 01:26</td><td><code>cleanupExpired</code>（每天）</td><td class="ok">成功：11/24 就有這個函式，證實是 11/24～12/1 之間的程式</td></tr>
+<tr><td>12/8 10:46</td><td>貼上 U: 的最新版，建立 9 版部署</td><td class="ok">恢復正常</td></tr>
+</table>
+<p>注意：「執行項目」的「版本」欄顯示的是部署<b>現在</b>的版本，不是當時跑的版本（12/7 的紀錄也顯示「版本 9」），不能拿來判斷舊執行跑的是哪一版，要看「上端」那幾筆的成功／失敗時間。</p>
+
+<h2>修法</h2>
+<ol>
+  <li>開 <code>U:\_研發\tznung\moonland-docs\repo\trial-apps-script\Code.gs</code>，全部複製。</li>
+  <li>試算表「擴充功能 → Apps Script」，在程式檔裡 Ctrl+A 全選、Ctrl+V 貼上，儲存。</li>
+  <li>「部署 → 管理部署作業」，選進行中的部署 → 鉛筆 → 版本「新版本」→ 部署。<b>不要按「新增部署作業」</b>，網址才不會變。</li>
+  <li>用無痕視窗打開領取網址，看到領取頁就完成。說明中心不用改。</li>
+</ol>
+
+<h2>以後改 Code.gs 的檢查清單</h2>
+<div class="box">
+  <ul>
+    <li><b>只從 U: 複製</b>：<code>U:\_研發\tznung\moonland-docs\repo\trial-apps-script\Code.gs</code>。F: 是搬家前的舊資料夾，已放提醒檔「！舊資料夾，請改用 U 槽.txt」。</li>
+    <li><b>部署前</b>：Apps Script 編輯器上方的函式下拉選單裡要有 <code>refreshStatuses</code>。</li>
+    <li><b>部署時</b>：編輯原本的部署、選「新版本」，不要新增部署作業。</li>
+    <li><b>部署後</b>：用無痕視窗打開領取網址（不加 <code>?ping=1</code>），要看到領取頁，不是一行文字。</li>
+    <li><b>平常</b>：程式被換成舊版時，每小時的 <code>refreshStatuses</code> 會開始失敗，Google 會寄失敗通知信到 support@moonland.ai。收到就照這份排查。</li>
+  </ul>
+</div>
+
+<h2>相關位置</h2>
+<table>
+<tr><th style="width:30%">項目</th><th>位置</th></tr>
+<tr><td>領取網址</td><td><code>https://script.google.com/macros/s/AKfycbxvq7v0uwn2jZXMzt6H9mLpS8aePRU8qYipRu9t3gs6TImiFZl8KQn2UBSGwHz4r2C6/exec</code></td></tr>
+<tr><td>安裝與部署說明</td><td><code>repo\trial-apps-script\README.md</code>（含這份排查紀錄）</td></tr>
+</table>
+
+</body></html>
