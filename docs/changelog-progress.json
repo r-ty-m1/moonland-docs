@@ -2,7 +2,7 @@
   "說明": "/docs-update 處理 moonland.ai 更新日誌（https://moonland.ai/change-logs）到哪一天。每跑完一次就把 lastDate 改成這次處理到的最新日期，並在 runs 最前面加一筆。lastDate 之後的項目才算新的。",
   "lastDate": "2026-12-09",
   "runs": [
-    { "date": "2026-12-09", "upTo": "2026-12-09", "note": "12/8 新增 Happy Wan：改 Gem 影片模型（credit-video）。12/9 新增 Nano Banana 3、Nano Banana 3 Upscale：改 Gem 圖片模型（credit-image）。英文版已更新，開兩則補截圖待辦。Ming-Image 0.2（Credit 88）不在更新日誌上，先不處理，等確認。FLUX 3.1 Image 是 12/5 的更新，之前已處理。" },
+    { "date": "2026-12-09", "upTo": "2026-12-09", "note": "12/8 新增 Happy Wan：改 Gem 影片模型（credit-video）。12/9 新增 Nano Banana 3、Nano Banana 3 Upscale：改 Gem 圖片模型（credit-image），之後 Nano Banana 3 Upscale 與 Topaz Wonder 3.5 併入「圖片放大工具」（img-upscale，改名自圖片放大（SeedVR2））。英文版已更新，開兩則補截圖待辦。Ming-Image 0.2（Credit 88）不在更新日誌上，先不處理，等確認。FLUX 3.1 Image 是 12/5 的更新，之前已處理。" },
     { "date": "2026-12-08", "upTo": "2026-12-07", "note": "12/7 新增工具 Tripo H3.5：改 Gem 3D 模型（credit-3d），補 H3.5 段落與表格，Hunyuan3D 3.6 的選項說明同步；英文版已更新；開補截圖待辦。12/4～12/6 之前已處理，本次不動。" },
     { "date": "2026-12-07", "upTo": "2026-12-06", "note": "建立這份紀錄。11/25～12/6 的更新之前已經手動處理過（文章修改與 [補截圖] 待辦）" }
   ]
