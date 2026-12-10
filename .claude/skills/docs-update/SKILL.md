@@ -5,7 +5,18 @@ description: 依 moonland.ai 更新日誌更新說明中心：抓新的更新 �
 
 # /docs-update：依更新日誌更新說明中心
 
-一個指令跑完整段流程，**中間只停兩次**問使用者：①要處理哪些項目、②要不要推 Github版。其他步驟直接做，不要每一步都問。
+一個指令跑完整段流程，**中間只停兩次**問使用者：①要處理哪些項目、②要不要推 Github版（只有主管理員會問到這一步）。其他步驟直接做，不要每一步都問。
+
+## 兩種身分
+
+開始時用 `/api/me` 的 `role` 決定這次怎麼跑：
+
+| `role` | 身分 | 這次做到哪裡 |
+| --- | --- | --- |
+| `owner` | 主管理員 | 全部：改文章 → 寫進度到 git → 推 Github版 |
+| `editor` | 編輯者 | **只存在編輯後台**：改文章、開待辦，進度記在「[待推送]」待辦；**不 commit、不 push、不跑 `build-static.js`** |
+
+編輯者跑的時候，就算這台電腦有推送權限也不要推；要推請主管理員來跑。
 
 全程用**繁體中文**回覆。開始時用 update_plan 列出五個步驟。
 
@@ -19,13 +30,15 @@ description: 依 moonland.ai 更新日誌更新說明中心：抓新的更新 �
 
 ## 0. 開始前
 
-1. 在內建瀏覽器打開 Gitea版的 `/edit.html`，執行 `await (await fetch('/api/me')).json()`。`user` 是空的，就請使用者在瀏覽器裡登入公司帳號，登好再繼續。**不要代填帳號密碼、不要按 OAuth 授權。**
-2. `git pull` repo（gitea 與 origin 是同一份，pull 其中一個即可），讀 `docs/changelog-progress.json`。
+1. 在內建瀏覽器打開 Gitea版的 `/edit.html`，執行 `await (await fetch('/api/me')).json()`。`user` 是空的，就請使用者在瀏覽器裡登入公司帳號，登好再繼續。**不要代填帳號密碼、不要按 OAuth 授權。** `role` 是空的代表不在編輯者名單上，請他找主管理員加入名單，然後停止。記下 `role`（見〈兩種身分〉）。
+2. `git pull` repo（gitea 與 origin 是同一份，pull 其中一個即可；編輯者 pull 失敗也沒關係，用現有的檔案繼續），讀 `docs/changelog-progress.json`。
+3. **決定進度**：讀 `/api/editor/state` 的 `todos`，找標題開頭是「[待推送] 更新日誌處理到」、狀態不是 `done` 的待辦（`upTo` 欄位是 YYYY-MM-DD；沒有 `upTo` 就從標題的 M/D 推，年份取今年）。進度 = `lastDate` 和這些待辦 `upTo` 裡**最晚**的日期。有這種待辦，代表編輯者改過、還沒推 Github版。
+4. **主管理員才做**：有「[待推送]」待辦時，先跟使用者說「編輯者已處理到 M/D，還沒推 Github版」，列出待辦備註裡改過的文章，然後照常往下跑；第 5、6 步會把它們一起處理。
 
 ## 1. 抓更新
 
-- 用瀏覽器讀更新日誌，列出日期晚於 `lastDate` 的每一個項目（一個標題算一項，標題下的子項目跟著它）。
-- 沒有新項目：跟使用者說「沒有新的更新」，然後**直接跳到第 5 步**跑一次檢查，有問題才列出來。
+- 用瀏覽器讀更新日誌，列出日期晚於**進度**（第 0 步第 3 點）的每一個項目（一個標題算一項，標題下的子項目跟著它）。
+- 沒有新項目：跟使用者說「沒有新的更新」，然後**直接跳到第 5 步**跑一次檢查，有問題才列出來（主管理員有「[待推送]」待辦時，第 5、6 步照樣處理）。
 
 ## 2. 判斷（停一）
 
@@ -117,18 +130,35 @@ st.todos.unshift({ id: Math.random().toString(36).slice(2, 14), kind: 'edit', pa
 1. `node tools/check-content.js --pages <這次改的代號,逗號分隔>`（讀 Gitea版公開內容，不用登入）。「錯誤」一定要修好再繼續；「請確認」看過，跟這次修改有關的處理掉，其他的列在報告裡。
 2. 在編輯後台頁面確認英文沒有待更新：`Object.entries(st.pages).filter(([id, p]) => p.en && Model.enState(p) === 'stale').map(([id]) => id)`。
 3. 用內建瀏覽器打開 Gitea版的文章（`/#代號`，重新整理一次）看過，圖片有出來、版面正常。
-4. 更新 `docs/changelog-progress.json`：`lastDate` 改成這次處理到的最新日期，`runs` 最前面加一筆（`date` 今天、`upTo`、`note` 寫處理了什麼、哪些項目決定不改）。commit（訊息「更新日誌進度：處理到 M/D」，結尾加 Co-Authored-By）並推到 gitea 與 origin。
-5. 給使用者一份報告：改了哪些文章（連 Gitea版網址）、新增哪些、開了哪些待辦、檢查結果、還沒做的。然後**停下來**問要不要推 Github版。
+4. 記錄進度，依身分：
+   - **編輯者**：不要動 git。在後台開（或更新）一條待辦，和其他修改一起存：
 
-## 6. 推 Github版（使用者說推才做）
+     ```js
+     st.todos.unshift({ id: Math.random().toString(36).slice(2, 14), pri: 'high', status: 'todo', by, byNo: '<登入者員編>', at,
+       t: '[待推送] 更新日誌處理到 M/D', upTo: 'YYYY-MM-DD', pages: ['<改過或新增的文章代號>'],
+       note: '<處理了哪些項目、哪些決定不改>。已存在 Gitea版，請主管理員跑 /docs-update 推 Github版。' });
+     // 指派給主管理員，對方打開編輯後台會收到通知
+     const owner = st.editors.find((e) => e.role === 'owner');
+     if (owner) Object.assign(st.todos[0], { who: owner.no, whoName: owner.name, whoBy: by, whoByNo: '<登入者員編>', whoAt: at });
+     ```
+
+     已經有一條沒完成的「[待推送]」待辦時，不要再開新的：把 `t`、`upTo` 改成新的日期，`pages` 合併，`note` 後面接這次的內容。
+   - **主管理員**：更新 `docs/changelog-progress.json`：`lastDate` 改成進度和這次處理到的最新日期，`runs` 最前面加一筆（`date` 今天、`upTo`、`note` 寫處理了什麼、哪些項目決定不改；有「[待推送]」待辦的，把它的內容也寫進 `note`，註明是誰處理的）。commit（訊息「更新日誌進度：處理到 M/D」，結尾加 Co-Authored-By）並推到 gitea 與 origin。
+5. 給使用者一份報告：改了哪些文章（連 Gitea版網址）、新增哪些、開了哪些待辦、檢查結果、還沒做的。
+   - **編輯者**：最後說「已存在 Gitea版（說明中心內部版），請通知主管理員推到 docs.moonland.ai」，**流程到這裡結束**，不要問要不要推、不要做第 6 步。
+   - **主管理員**：**停下來**問要不要推 Github版。
+
+## 6. 推 Github版（只有主管理員，使用者說推才做）
 
 - `node tools/build-static.js --push`（在 repo 資料夾）。這次只想更新內容、不想讓某些文章被標「更新」時，加 `--no-mark 代號,代號`。
-- 推完用瀏覽器打開 https://docs.moonland.ai/ 的改過的文章確認（可能要重新整理一次才會拿到新內容）。
-- **使用者沒說推，就不要推。** Github版不能連到任何公司網域（打包工具會檢查）。
+- 推完用瀏覽器打開 https://docs.moonland.ai/ 的改過的文章確認（可能要重新整理一次才會拿到新內容）。有「[待推送]」待辦的，那些文章也要看。
+- 推成功後，把「[待推送]」待辦標成完成（`status: 'done'`，`note` 後面加「（YYYY-MM-DD 已推 Github版）」）並存檔。
+- **使用者沒說推，就不要推。** 不推的話「[待推送]」待辦留著，下次再處理。Github版不能連到任何公司網域（打包工具會檢查）。
 
 ## 不要做的事
 
 - 不要改網站程式（script.js 等）；流程只改內容。真的發現程式問題，另外告訴使用者。
 - 不要刪文章；要下架的文章用封存（後台的封存功能），而且先問使用者。
 - 不要讀或印出 `.env`。
+- 編輯者跑的時候，不要 commit、push、跑 `build-static.js`，也不要改 repo 裡的檔案。
 - 使用者要的是待辦時，不要直接去改文章。

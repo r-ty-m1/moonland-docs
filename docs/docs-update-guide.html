@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="zh-Hant-TW"><head><meta charset="utf-8"><title>說明中心更新流程 /docs-update</title>
-<!-- 這份是「說明中心更新流程（docs-update）.pdf」的原始檔（2026-12-07，A4 兩頁）。改了之後用 Edge 另存 PDF：
+<!-- 這份是「說明中心更新流程（docs-update）.pdf」的原始檔（2026-12-10，A4 兩頁）。改了之後用 Edge 另存 PDF：
      msedge --headless --no-pdf-header-footer --print-to-pdf="..\..\說明中心更新流程（docs-update）.pdf" docs-update-guide.html -->
 <style>
 @page { size: A4; margin: 14mm 15mm; }
 * { box-sizing: border-box; }
-body { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #1d2421; font-size: 10.5pt; line-height: 1.6; margin: 0; }
+body { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #1d2421; font-size: 10pt; line-height: 1.5; margin: 0; }
 h1 { font-size: 18pt; margin: 0 0 2px; }
 .sub { color: #5b6661; margin: 0 0 12px; font-size: 10pt; }
-h2 { font-size: 12pt; margin: 15px 0 7px; padding: 4px 11px; background: #e3f6ec; border-left: 4px solid #12b866; border-radius: 3px; break-after: avoid; }
+h2 { font-size: 12pt; margin: 10px 0 5px; padding: 4px 11px; background: #e3f6ec; border-left: 4px solid #12b866; border-radius: 3px; break-after: avoid; }
 p { margin: 4px 0; }
 ul { margin: 4px 0; padding-left: 1.4em; }
 li { margin: 3px 0; }
@@ -24,7 +24,7 @@ th { background: #f2f5f3; }
 .flow div.stop { border: 2px solid #e2a400; background: #fff8e6; }
 .flow span.arrow { flex: none; align-self: center; color: #12b866; font-weight: bold; }
 .steps { margin: 6px 0; }
-.step { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px dashed #d6dfda; break-inside: avoid; }
+.step { display: flex; gap: 12px; padding: 5px 0; border-bottom: 1px dashed #d6dfda; break-inside: avoid; }
 .step:last-child { border-bottom: 0; }
 .step .n { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #12b866; color: #fff; font-weight: bold; display: flex; align-items: center; justify-content: center; font-size: 11pt; margin-top: 2px; }
 .step.stop .n { background: #e2a400; }
@@ -46,6 +46,7 @@ th { background: #f2f5f3; }
     <p>需要的事：Claude 的<b>內建瀏覽器</b>裡已登入編輯後台。沒登入它會停下來請你登入，<b>帳號密碼由你自己輸入</b>。</p>
   </div>
 </div>
+
 
 <h2>流程總覽</h2>
 <div class="flow">
@@ -81,15 +82,21 @@ th { background: #f2f5f3; }
   </div></div>
   <div class="step"><div class="n">5</div><div class="b">
     <div class="t">檢查</div>
-    跑檢查工具（見第 2 頁），在 Gitea版打開文章看過圖片與版面，更新處理進度，然後給你一份報告：改了哪些、新增哪些、開了哪些待辦、還有什麼沒做。
+    跑檢查工具（見第 2 頁），在 Gitea版打開文章看過圖片與版面，記下處理進度，然後給你一份報告：改了哪些、新增哪些、開了哪些待辦、還有什麼沒做。編輯者跑到這裡就結束，進度記在「[待推送]」待辦。
   </div></div>
   <div class="step stop"><div class="n">!</div><div class="b">
-    <div class="t">停二：你決定要不要推 Github版</div>
+    <div class="t">停二（主管理員）：決定要不要推 Github版</div>
     看過報告和 Gitea版的文章，沒問題就說「推」，它才會打包推到 Github版（docs.moonland.ai），推完再打開網站確認。你沒說「推」，就不會推。
   </div></div>
 </div>
 
-<div class="page"></div>
+<h2>兩種身分</h2>
+<p>它會看你在編輯後台的身分，決定做到哪裡：</p>
+<table>
+<tr><th style="width:18%">身分</th><th>跑到哪裡</th></tr>
+<tr><td><b>編輯者</b></td><td>①～⑤：改文章、開待辦，<b>只存在編輯後台</b>（Gitea版立刻更新）。最後開一條「[待推送]」待辦指派給主管理員，<b>不會推 Github版</b>。</td></tr>
+<tr><td><b>主管理員</b></td><td>全部，包括停二推 Github版。開始時會先列出編輯者還沒推的「[待推送]」項目，推完把它標成完成。</td></tr>
+</table>
 
 <h2>你要做的事</h2>
 <table>
@@ -97,7 +104,7 @@ th { background: #f2f5f3; }
 <tr><td>開始時</td><td>輸入 <code>/docs-update</code>；沒登入就在內建瀏覽器登入公司帳號</td></tr>
 <tr><td>停一</td><td>看表格，回要處理的編號；想改動作直接說</td></tr>
 <tr><td>有截圖時</td><td>告訴它素材資料夾的位置</td></tr>
-<tr><td>停二</td><td>看報告與 Gitea版文章，沒問題就說「推」</td></tr>
+<tr><td>停二（主管理員）</td><td>看報告與 Gitea版文章，沒問題就說「推」</td></tr>
 <tr><td>跑完之後</td><td>到編輯後台把「[補截圖]」待辦指派給負責人、設期限</td></tr>
 </table>
 
@@ -107,15 +114,15 @@ th { background: #f2f5f3; }
   <li>文章直接寫現在的樣子，不寫「某日起」「已改名為」「取代原本的」這類歷程；下架的工具直接拿掉。</li>
   <li>截圖裡的帳號名稱、頭像、Credit／Gem 餘額、Email、瀏覽器網址列一律打馬賽克或裁掉。</li>
   <li>不代填帳號密碼；不刪文章（要下架先問你）；不改網站程式。</li>
-  <li>你沒說「推」，就不會推 Github版。</li>
+  <li>你沒說「推」，就不會推 Github版；編輯者跑的時候不會 commit、推送或打包。</li>
 </ul>
 
 <h2>相關檔案</h2>
-<p>都在 repo 資料夾：<code>U:\_研發\tznung\moonland-docs\repo</code></p>
+<p>都在 repo 資料夾：<code>U:\_研發\tznung\moonland-docs\repo</code>（同事從 Gitea clone 到自己電腦也可以；<code>.claude</code> 在網路磁碟上是隱藏資料夾，檔案總管要勾「隱藏的項目」才看得到）。</p>
 <table>
 <tr><th style="width:38%">檔案</th><th>用途</th></tr>
 <tr><td><code>.claude/skills/docs-update/</code></td><td>流程與寫作規則本身。要改流程、加規則，就改這份</td></tr>
-<tr><td><code>docs/changelog-progress.json</code></td><td>更新日誌處理到哪一天，之後的才算新項目</td></tr>
+<tr><td><code>docs/changelog-progress.json</code></td><td>更新日誌處理到哪一天（主管理員推送時更新）；編輯者處理過、還沒推的記在後台「[待推送]」待辦</td></tr>
 <tr><td><code>tools/check-content.js</code></td><td>檢查工具，也可以單獨跑（見下方）</td></tr>
 <tr><td><code>tools/shots.py</code></td><td>截圖裁切、打馬賽克、加綠框與編號</td></tr>
 <tr><td><code>tools/serve-local.js</code></td><td>讓編輯後台讀到本機的截圖、影片來上傳</td></tr>
@@ -130,6 +137,6 @@ th { background: #f2f5f3; }
 </ul>
 <p>英文待更新和草稿只有編輯後台看得到；檢查工具讀的是 Gitea版公開的內容。</p>
 
-<div class="note">⚠ <b>同一時間只讓一個人跑。</b>兩個人同時存檔時，後存的會被擋下（「其他人剛剛改過內容」），流程會重新讀取再存。推 Github版要在共用資料夾打包，開始前在群組說一聲。<span style="color:#7a8680">（2026-12-07 版）</span></div>
+<div class="note">⚠ <b>同一時間只讓一個人跑。</b>兩個人同時存檔時，後存的會被擋下（「其他人剛剛改過內容」），流程會重新讀取再存。推 Github版要在共用資料夾打包，開始前在群組說一聲。<span style="color:#7a8680">（2026-12-10 版）</span></div>
 
 </body></html>
