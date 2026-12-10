@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><title>說明中心更新流程：第一次設定教學</title>
+<!-- 這份是「說明中心更新流程：第一次設定教學.pdf」的原始檔（2026-12-10）。改了之後用 Edge 另存 PDF：
+     msedge --headless --no-pdf-header-footer --print-to-pdf="..\..\說明中心更新流程：第一次設定教學.pdf" docs-update-setup.html -->
+<style>
+@page { size: A4; margin: 14mm 15mm; }
+* { box-sizing: border-box; }
+body { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #1d2421; font-size: 10.5pt; line-height: 1.6; margin: 0; }
+h1 { font-size: 19pt; margin: 0 0 2px; }
+.sub { color: #5b6661; margin: 0 0 12px; font-size: 10.5pt; }
+h2 { font-size: 13.5pt; margin: 18px 0 8px; break-inside: avoid; padding: 5px 12px; background: #e3f6ec; border-left: 5px solid #12b866; border-radius: 3px; break-after: avoid; }
+h2 .no { display: inline-block; background: #12b866; color: #fff; border-radius: 50%; width: 24px; height: 24px; text-align: center; line-height: 24px; font-size: 11pt; margin-right: 8px; }
+h3 { font-size: 11.5pt; margin: 12px 0 4px; break-after: avoid; }
+p { margin: 5px 0; }
+ol, ul { margin: 5px 0; padding-left: 1.6em; }
+li { margin: 4px 0; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 9.6pt; background: #eef1ef; padding: 0 4px; border-radius: 3px; }
+pre { font-family: Consolas, "Courier New", monospace; font-size: 10pt; background: #1d2421; color: #e8f5ee; padding: 8px 12px; border-radius: 6px; margin: 6px 0; white-space: pre-wrap; word-break: break-all; break-inside: avoid; }
+.ui { font-weight: bold; color: #0b7a44; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 10pt; break-inside: avoid; }
+th, td { border: 1px solid #cfd8d3; padding: 5px 9px; text-align: left; vertical-align: top; }
+th { background: #f2f5f3; }
+.box { border-radius: 7px; padding: 8px 12px; margin: 8px 0; break-inside: avoid; }
+.box b.h { display: block; margin-bottom: 2px; }
+.tip { background: #f0f8ff; border: 1px solid #b6d6f2; }
+.warn { background: #fff4f2; border: 1px solid #f2b8ae; }
+.ok { background: #f2fbf6; border: 1px solid #9fdcbc; }
+.note { background: #fff8e6; border: 1px solid #f0cf7a; }
+.toc { border: 1.5px solid #12b866; border-radius: 10px; padding: 10px 16px; background: #f6fcf9; margin: 10px 0; }
+.toc ol { margin: 4px 0; columns: 2; column-gap: 28px; }
+.check { list-style: none; padding-left: 0.2em; }
+.check li::before { content: "☐ "; font-size: 12pt; }
+.keep { break-inside: avoid; }
+.page { break-before: page; }
+.foot { color: #7a8680; font-size: 9pt; margin-top: 16px; }
+</style></head><body>
+
+<h1>說明中心更新流程：第一次設定教學</h1>
+<p class="sub">給第一次使用 <code>/docs-update</code> 的編輯者。照順序做完，就能用一個指令依 moonland.ai 更新日誌更新說明中心的文章。整份只要做一次，約 30～40 分鐘。</p>
+
+<div class="toc">
+  <b>步驟</b>
+  <ol>
+    <li>開始前確認</li>
+    <li>安裝 Git</li>
+    <li>安裝 Node.js</li>
+    <li>安裝 Claude 桌面 App</li>
+    <li>第一次登入 Gitea</li>
+    <li>建立 Gitea access token</li>
+    <li>下載說明中心的資料夾（git clone）</li>
+    <li>在 Claude 打開資料夾</li>
+    <li>第一次執行 /docs-update</li>
+    <li>之後每次使用</li>
+    <li>遇到問題</li>
+  </ol>
+</div>
+
+<div class="box note"><b class="h">這份教學會做好什麼</b>
+做完之後，你在 Claude 輸入 <code>/docs-update</code>，它會讀 moonland.ai 的更新日誌、幫你改說明中心的文章，並存進<b>編輯後台</b>（公司內部版的說明中心會立刻更新）。對外的 docs.moonland.ai 由主管理員推送，<b>你不用、也不能推送</b>。</div>
+
+<h2><span class="no">1</span>開始前確認</h2>
+<p>這幾件事要<b>主管理員先幫你做好</b>，沒做好後面會卡住。不確定的話直接問主管理員。</p>
+<ul class="check">
+  <li>你有<b>公司帳號</b>（登入公司內部網站用的那組帳號）。</li>
+  <li>主管理員已在 <b>Gitea</b> 把你加成 <code>ufst47/moonland-docs</code> 的協作者（讀取權限）。<br><small>要先完成第 5 步「第一次登入 Gitea」，主管理員才搜尋得到你。可以先做第 5 步再請他加。</small></li>
+  <li>主管理員已在<b>編輯後台</b>的編輯者名單加上你（身分「編輯者」，要填你的<b>員工編號</b>）。</li>
+  <li>你有可以登入的 <b>Claude 帳號</b>（公司提供的帳號）。</li>
+  <li>電腦是 <b>Windows</b>，而且可以自己安裝軟體。不能安裝的話，請 IT 協助第 2～4 步。</li>
+</ul>
+
+<h2><span class="no">2</span>安裝 Git</h2>
+<p>Git 用來下載說明中心的資料夾，之後也會自動抓最新的流程。</p>
+<ol>
+  <li>用瀏覽器打開 <code>https://git-scm.com/downloads/win</code>。</li>
+  <li>點最上面的「<span class="ui">Click here to download</span>」，下載 64 位元的安裝檔（檔名像 <code>Git-2.xx.x-64-bit.exe</code>）。</li>
+  <li>執行安裝檔。Windows 問「要允許此 App 變更你的裝置嗎？」選「<span class="ui">是</span>」。</li>
+  <li>安裝畫面很多頁，<b>全部用預設值</b>，一直按「<span class="ui">Next</span>」，最後按「<span class="ui">Install</span>」。<br>
+  <small>其中有一頁是「Choose a credential helper」，預設是 <b>Git Credential Manager</b>，保持不變。它會幫你記住第 7 步的登入資料。</small></li>
+  <li>裝好後按「<span class="ui">Finish</span>」。</li>
+</ol>
+<div class="keep"><h3>確認有裝好</h3>
+<p>按鍵盤的 <b>Windows 鍵</b>，輸入 <code>powershell</code>，打開「<span class="ui">Windows PowerShell</span>」，輸入下面這行後按 Enter：</p>
+<pre>git --version</pre></div>
+<div class="box ok"><b class="h">✓ 成功的樣子</b>出現 <code>git version 2.xx.x.windows.x</code> 這樣的一行字。</div>
+<div class="box tip"><b class="h">出現「無法辨識 'git' 詞彙」？</b>把 PowerShell 視窗關掉重新打開再試。還是不行就重新開機。</div>
+
+<h2><span class="no">3</span>安裝 Node.js</h2>
+<p>Node.js 用來跑檢查文章的工具。</p>
+<ol>
+  <li>打開 <code>https://nodejs.org/</code>。</li>
+  <li>下載標示「<span class="ui">LTS</span>」的 Windows 安裝檔（<code>.msi</code>）。</li>
+  <li>執行安裝檔，<b>全部用預設值</b>，一直按「<span class="ui">Next</span>」→「<span class="ui">Install</span>」→「<span class="ui">Finish</span>」。<br>
+  <small>其中一頁有「Automatically install the necessary tools」的勾選框，<b>不用勾</b>。</small></li>
+</ol>
+<div class="keep"><h3>確認有裝好</h3>
+<p><b>重新打開</b>一個 PowerShell 視窗（舊的視窗不會知道剛裝了新軟體），輸入：</p>
+<pre>node --version</pre></div>
+<div class="box ok"><b class="h">✓ 成功的樣子</b>出現 <code>v24.x.x</code> 這類版本號（數字不一樣沒關係）。</div>
+
+<h2><span class="no">4</span>安裝 Claude 桌面 App</h2>
+<ol>
+  <li>打開 <code>https://claude.ai/download</code>，下載 Windows 版並安裝。</li>
+  <li>打開 Claude，用你的 Claude 帳號登入。</li>
+  <li>確認視窗上方有「<span class="ui">Code</span>」分頁。之後都在這個分頁操作。</li>
+</ol>
+<div class="box tip"><b class="h">看不到 Code 分頁？</b>確認 App 是最新版（選單裡的檢查更新），並確認你的帳號方案可以使用 Claude Code。不確定就問主管理員。</div>
+
+<h2><span class="no">5</span>第一次登入 Gitea</h2>
+<p>Gitea 是公司放程式碼的網站。第一次登入後，你的 Gitea 帳號才會建立，主管理員才能把你加進說明中心的資料夾。</p>
+<ol>
+  <li>打開 <code>https://gitea.moonshine-studio.net</code>。</li>
+  <li>點右上角的「<span class="ui">登入</span>」，選用公司帳號登入，輸入你的公司帳號密碼。</li>
+  <li>登入後，點右上角的<b>頭像</b>，選單最上面會顯示你的 <b>Gitea 帳號名稱</b>。<b>把這個名稱記下來</b>，第 7 步會用到。</li>
+  <li>還沒被加進協作者的話，把帳號名稱傳給主管理員，請他加你（讀取權限）。</li>
+</ol>
+<h3>確認有權限</h3>
+<p>打開 <code>https://gitea.moonshine-studio.net/ufst47/moonland-docs</code>。</p>
+<div class="box ok"><b class="h">✓ 成功的樣子</b>看得到檔案列表（<code>docs</code>、<code>server</code>、<code>tools</code> 等資料夾）。</div>
+<div class="box tip"><b class="h">出現 404 找不到頁面？</b>代表還沒被加進協作者，請主管理員加好再繼續。</div>
+
+<h2><span class="no">6</span>建立 Gitea access token</h2>
+<p>公司帳號是用公司登入系統登入的，<b>沒有 Gitea 密碼</b>。下載資料夾時要用「access token」代替密碼。</p>
+<ol>
+  <li>在 Gitea 點右上角<b>頭像</b> →「<span class="ui">設定</span>」。</li>
+  <li>左側選「<span class="ui">應用程式</span>」（Applications）。</li>
+  <li>找到「<span class="ui">管理 Access Token</span>」這一區：
+    <ul>
+      <li><b>Token 名稱</b>：輸入 <code>moonland-docs</code>（名稱只是給自己看的）。</li>
+      <li><b>權限</b>：展開「選擇權限」，把 <b>repository</b> 設成「<span class="ui">讀取</span>」（Read）。其他項目不用動。</li>
+    </ul>
+  </li>
+  <li>按「<span class="ui">產生 Token</span>」。</li>
+  <li>畫面上方會出現一長串英數字，這就是 token。<b>馬上複製</b>，暫時貼在記事本。</li>
+</ol>
+<div class="box warn"><b class="h">⚠ token 很重要</b>
+<ul>
+  <li>token 只會顯示這一次，離開頁面就看不到了。沒複製到的話，刪掉重新產生一個就好。</li>
+  <li>token 等於你的密碼：<b>不要傳給別人、不要貼到聊天室或對話框</b>。第 7 步用完就把記事本裡的刪掉。</li>
+  <li>不小心外洩時，回到同一頁按「刪除」，再產生新的。</li>
+</ul></div>
+
+<h2><span class="no">7</span>下載說明中心的資料夾（git clone）</h2>
+<h3>7-1 決定放在哪裡</h3>
+<p>建議放在<b>自己電腦的磁碟</b>（例如 <code>D:\</code>，沒有 D 槽就用 <code>C:\Users\你的名字\</code>）。不建議放在公司的網路磁碟，速度慢，資料夾也會被隱藏。</p>
+<div class="keep"><h3>7-2 下載</h3>
+<p>打開 PowerShell，依序輸入（每行輸入完按 Enter）：</p>
+<pre>cd D:\
+git clone https://gitea.moonshine-studio.net/ufst47/moonland-docs.git</pre></div>
+<div class="keep"><h3>7-3 登入</h3>
+<p>第一次下載會跳出 Git 的登入視窗：</p>
+<table>
+<tr><th style="width:26%">欄位</th><th>填什麼</th></tr>
+<tr><td>使用者名稱（Username）</td><td>第 5 步記下的 <b>Gitea 帳號名稱</b></td></tr>
+<tr><td>密碼（Password）</td><td>第 6 步複製的 <b>token</b>（不是公司帳號的密碼）</td></tr>
+</table></div>
+<div class="box warn"><b class="h">⚠ 不要用瀏覽器授權</b>
+如果視窗裡有「Sign in with your browser」「用瀏覽器登入」或要你按「<b>授權（Authorize）</b>」的選項，<b>不要點</b>。公司規定不能用這種方式登入 Gitea，會觸動公司的防火牆。請選輸入帳號密碼（或 token）的方式。</div>
+<p>登入成功後，Git Credential Manager 會把它記在 Windows 裡，之後不用再輸入。</p>
+<div class="box ok"><b class="h">✓ 成功的樣子</b>畫面跑出 <code>Cloning into 'moonland-docs'...</code>、<code>Receiving objects: 100%</code> 等文字，最後回到可以輸入的狀態，而且 <code>D:\</code> 多了一個 <code>moonland-docs</code> 資料夾。</div>
+<p>完成後把記事本裡的 token 刪掉。</p>
+<div class="box tip"><b class="h">不會用指令？</b>也可以在 Gitea 的資料夾頁面按「<span class="ui">程式碼</span>」→「<span class="ui">下載 ZIP</span>」，解壓縮到 <code>D:\moonland-docs</code>（這樣第 2、6、7 步都可以跳過）。缺點是<b>不會自動更新</b>：主管理員改了流程，你要重新下載一次 ZIP 覆蓋。</div>
+
+<h2><span class="no">8</span>在 Claude 打開資料夾</h2>
+<ol>
+  <li>打開 Claude 桌面 App，切到「<span class="ui">Code</span>」分頁。</li>
+  <li>開新的對話，在選擇資料夾（工作目錄）的地方選 <code>D:\moonland-docs</code>。<br>
+  <small>要選 <b>moonland-docs 這一層</b>，不是它裡面的 <code>docs</code> 或其他子資料夾。選錯層會找不到 <code>/docs-update</code>。</small></li>
+  <li>第一次打開時，Claude 可能會問你是否信任這個資料夾，選「信任」。</li>
+</ol>
+<div class="box ok"><b class="h">✓ 確認有找到流程</b>在對話框輸入 <code>/</code>，跳出的清單裡看得到 <code>docs-update</code>。</div>
+
+<h2><span class="no">9</span>第一次執行 /docs-update</h2>
+<ol>
+  <li>在對話框輸入 <code>/docs-update</code>，按 Enter 送出。</li>
+  <li>Claude 會打開它的<b>內建瀏覽器</b>（App 側邊的瀏覽器面板）並進入編輯後台。</li>
+  <li>第一次會要求登入：在內建瀏覽器的登入頁，<b>自己輸入</b>公司帳號密碼。Claude 不會幫你輸入。<br>
+  <small>看不到瀏覽器面板的話，跟 Claude 說「打開瀏覽器面板」。登好之後在對話框跟它說「登好了」。</small></li>
+  <li>Claude 確認你的身分後會繼續，依序：讀更新日誌 → 判斷要改哪些文章。</li>
+  <li><b>停一</b>：它會列一張編號表格，回「全部」或要處理的編號（例如「1、3」）。</li>
+  <li>它會改文章、寫英文版、跑檢查，最後給你一份報告。</li>
+</ol>
+<div class="box ok"><b class="h">✓ 成功的樣子</b>
+<ul>
+  <li>開始時它說你的身分是「<b>編輯者</b>」，這次只會存到編輯後台。</li>
+  <li>最後的報告列出改了哪些文章，並說「已存在 Gitea版，請通知主管理員推到 docs.moonland.ai」。</li>
+  <li>編輯後台的待辦清單多一條「<b>[待推送] 更新日誌處理到 M/D</b>」，已指派給主管理員。</li>
+</ul>
+到這裡就全部設定完成了。改好的文章可以在 <code>https://moonland-docs-vibe.moonshine-studio.net</code> 看到；docs.moonland.ai 等主管理員推送後才會更新。</div>
+<div class="box note"><b class="h">它說「沒有新的更新」？</b>代表更新日誌最近沒有新項目，這也是正常結果。它會順便跑一次檢查，有問題才列出來。</div>
+<p>完整的流程說明（停一怎麼選、截圖素材怎麼給）請看另一份〈說明中心更新流程（docs-update）〉。</p>
+
+<h2><span class="no">10</span>之後每次使用</h2>
+<ol>
+  <li>打開 Claude 桌面 App →「<span class="ui">Code</span>」分頁 → 在 <code>D:\moonland-docs</code> 開新對話。</li>
+  <li>輸入 <code>/docs-update</code>。</li>
+</ol>
+<div class="keep"><p>用 git 下載的話，它每次開始時會自動抓最新的流程（<code>git pull</code>），你不用自己更新。主管理員剛改過流程、要你馬上用新版時，先在 PowerShell 跑一次：</p>
+<pre>cd D:\moonland-docs
+git pull</pre></div>
+<div class="box warn"><b class="h">⚠ 不要自己改 moonland-docs 資料夾裡的檔案</b>改過的話，自動更新可能會失敗。文章都在編輯後台裡改，不在這個資料夾。</div>
+
+<h2><span class="no">11</span>遇到問題</h2>
+<table>
+<tr><th style="width:34%">看到的訊息</th><th>原因與處理</th></tr>
+<tr><td><code>無法辨識 'git'</code>／<code>'node'</code> 詞彙</td><td>剛裝好軟體，PowerShell 還不知道。關掉 PowerShell 重新打開；還是不行就重新開機。</td></tr>
+<tr><td><code>Authentication failed</code></td><td>帳號名稱或 token 打錯，或 token 被刪了。重新產生 token（第 6 步）再 clone 一次。</td></tr>
+<tr><td><code>Repository not found</code>／Gitea 頁面 404</td><td>還沒被加成協作者，請主管理員加你。</td></tr>
+<tr><td>clone 時一直沒反應、連線逾時</td><td>電腦連不到公司的 Gitea。確認有連公司網路，或問 IT。</td></tr>
+<tr><td>輸入 <code>/</code> 找不到 <code>docs-update</code></td><td>Claude 打開的資料夾不對。回第 8 步，選 <code>moonland-docs</code> 這一層。</td></tr>
+<tr><td>「你不在編輯者名單上」</td><td>主管理員還沒在編輯後台加你，或員工編號填錯。請他確認。</td></tr>
+<tr><td>內建瀏覽器一直跳回登入頁</td><td>重新登入一次；還是不行，把畫面截圖給主管理員。</td></tr>
+<tr><td>「其他人剛剛改過內容」</td><td>有人同時在編輯後台存檔。Claude 會重新讀取再存，不用處理。同一時間盡量只有一個人跑流程。</td></tr>
+<tr><td>其他錯誤</td><td>把 Claude 對話裡的錯誤訊息截圖（畫面上的 token、帳號資料要先遮掉），傳給主管理員。</td></tr>
+</table>
+
+<p class="foot">moonland.ai 說明中心｜第一次設定教學（2026-12-10 版）</p>
+
+</body></html>
