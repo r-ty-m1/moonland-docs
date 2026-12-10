@@ -27,18 +27,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&family=Zilla+Slab:wght@600;700&family=JetBrains+Mono:wght@400&display=swap">
-<link rel="stylesheet" href="style.css?v=20261208a">
+<link rel="stylesheet" href="style.css?v=20261210a">
 </head>
 <body>
 <a class="skip" href="#view" data-t>跳到主要內容</a>
 
 <header class="top">
   <button class="icon-btn nav-btn" id="navBtn" type="button" aria-controls="side" aria-expanded="true" aria-label="收合目錄"></button>
-  <a class="brand" href="#home" aria-label="moonland.ai 說明中心首頁">
-    <img class="logo logo-on-dark" src="assets/logo-white.png?v=20261028c" alt="moonland.ai" width="952" height="118">
-    <img class="logo logo-on-light" src="assets/logo-dark.png?v=20261028c" alt="moonland.ai" width="952" height="118">
-    <span class="brand-sub" data-t>說明中心</span>
-  </a>
+  <div class="brand">
+    <a class="brand-logo" href="https://moonland.ai/" aria-label="前往 moonland.ai">
+      <img class="logo logo-on-dark" src="assets/logo-white.png?v=20261028c" alt="moonland.ai" width="952" height="118">
+      <img class="logo logo-on-light" src="assets/logo-dark.png?v=20261028c" alt="moonland.ai" width="952" height="118">
+    </a>
+    <a class="brand-sub" href="#home" title="說明中心首頁" data-t>說明中心</a>
+  </div>
   <button class="search-pill" id="searchBtn" type="button" aria-label="搜尋">
     <span data-icon="search"></span><span class="sp-text" data-t>搜尋教學、模型、問題…</span><kbd>Ctrl K</kbd>
   </button>

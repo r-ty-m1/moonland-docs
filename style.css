@@ -175,6 +175,10 @@ kbd { font-family: var(--mono); font-size: 0.6875rem; }
   padding-left: 12px; border-left: 1px solid var(--line-strong);
   white-space: nowrap;
 }
+/* 說明中心版頭：logo 連到主站，「說明中心」回首頁（2026-12-10 使用者要求） */
+.brand-logo { display: flex; align-items: center; min-width: 0; }
+a.brand-sub { text-decoration: none; }
+a.brand-sub:hover { color: var(--fg); }
 
 .search-pill {
   flex: 0 1 440px; min-width: 0; margin-inline: auto;

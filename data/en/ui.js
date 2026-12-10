@@ -9,6 +9,8 @@ window.UI_EN = {
   "跳到主要內容": "Skip to main content",
   "說明中心": "Help Center",
   "moonland.ai 說明中心首頁": "moonland.ai Help Center home",
+  "說明中心首頁": "Help Center home",
+  "前往 moonland.ai": "Go to moonland.ai",
   "搜尋": "Search",
   "搜尋教學、模型、問題…": "Search guides, models, questions…",
   "外部連結": "External links",
