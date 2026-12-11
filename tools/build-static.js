@@ -254,6 +254,55 @@ function pushMarks(zhNow, enNow, prev, today, noMark = new Set()) {
   if (!Object.keys(zh).length && !Object.keys(en).length) return prev.marks || { at: '', zh: {}, en: {} };   // 文章都沒變：沿用上一批
   return { at: today, zh, en };
 }
+// ---------- 7. 推送紀錄 push-log.json（2026-12-11 使用者要求：編輯後台「修改紀錄 › Github版推送」顯示） ----------
+// 每次 --push 在最前面加一筆：時間、內容版本、這次新增／更新／移除的文章。
+// 這個檔在 docs.moonland.ai 公開，所以不記誰推的（名字只留在私人 repo 的 git 紀錄，後台的 commit 連結點進去看得到）。
+// 檔案放在 Github版根目錄（docs.moonland.ai/push-log.json），編輯後台由瀏覽器直接讀，Github版不會連到公司。
+// 舊的推送（還沒有這個檔時）從 git 紀錄補建。commit 代號：每一筆是在「下一次推送時」補上（那時 HEAD 就是它）。
+const LOG_FILE = 'push-log.json';
+function articleChanges(prev, zhNow, enNow) {
+  const name = (id) => (zhNow[id] && zhNow[id].t) || (prev && prev.zh[id] && prev.zh[id].t) || id;
+  const out = { zhNew: [], zhUpd: [], zhDel: [], enNew: [], enUpd: [] };
+  if (!prev) return out;
+  for (const [id, a] of Object.entries(zhNow)) {
+    if (!prev.zh[id]) out.zhNew.push(id);
+    else if (markSig(prev.zh[id]) !== markSig(a)) out.zhUpd.push(id);
+  }
+  for (const id of Object.keys(prev.zh)) if (!zhNow[id]) out.zhDel.push(id);
+  for (const [id, a] of Object.entries(enNow || {})) {
+    if (!a || !a.body) continue;
+    const p = prev.en[id];
+    if (!p || !p.body) out.enNew.push(id);
+    else if (markSig(p) !== markSig(a)) out.enUpd.push(id);
+  }
+  const titled = {};
+  for (const [k, ids] of Object.entries(out)) titled[k] = ids.map((id) => [id, name(id)]);
+  return titled;
+}
+function contentAt(ref) {
+  let js;
+  try { js = execFileSync('git', ['show', `${ref}:content.js`], { cwd: OUT, encoding: 'utf8', maxBuffer: 1024 * 1048576, stdio: ['ignore', 'pipe', 'ignore'] }); }
+  catch { return null; }
+  const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(js, ctx, { filename: `${ref}:content.js` });
+  return { zh: ctx.ARTICLES || {}, en: ctx.ARTICLES_EN || {} };
+}
+function readPushLog() {
+  try { return JSON.parse(execFileSync('git', ['show', `HEAD:${LOG_FILE}`], { cwd: OUT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })).pushes || []; }
+  catch {}
+  // 還沒有紀錄檔：從 git 紀錄補建（新的在前）
+  let lines;
+  try { lines = git(['log', '--format=%H%x09%aI%x09%s']).split('\n').filter(Boolean); } catch { return []; }
+  const rows = lines.map((l) => { const [commit, at, msg] = l.split('\t'); const m = /內容版本 (\d+)/.exec(msg); return { at, rev: m ? +m[1] : null, commit }; });
+  for (let i = 0; i < rows.length; i++) {
+    const now = contentAt(rows[i].commit), prev = i + 1 < rows.length ? contentAt(rows[i + 1].commit) : null;
+    if (now) rows[i].changes = articleChanges(prev, now.zh, now.en);
+    if (i === rows.length - 1) rows[i].first = true;
+  }
+  return rows;
+}
+const pushLogJson = (pushes) => JSON.stringify({ '說明': '說明中心推上 Github版的紀錄，由 tools/build-static.js --push 產生，新的在前。編輯後台「修改紀錄 › Github版推送」會讀這個檔。', pushes }, null, 1) + '\n';
+
 const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 function git(a) { return execFileSync('git', a, { cwd: OUT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
@@ -296,7 +345,8 @@ async function main() {
   if (stats.noTool.size) warn(`找不到 ffmpeg（${[...stats.noTool].join('、')}），這些檔案用原檔。裝好 ffmpeg 再跑一次就會壓縮`);
 
   // 「新」「更新」標記：跟上一次推送的成品比
-  const marks = pushMarks(ARTICLES, ARTICLES_EN, lastPushed(), localDate(), NO_MARK);
+  const prevPushed = lastPushed();
+  const marks = pushMarks(ARTICLES, ARTICLES_EN, prevPushed, localDate(), NO_MARK);
   if (NO_MARK.size) log(`「新」「更新」標記：--no-mark 指定 ${NO_MARK.size} 篇改了也不標「更新」`);
   if (!marks) log('「新」「更新」標記：找不到上一次推送的成品，這次不加標記（下一次推送開始會有）');
   else if (!marks.at) log('「新」「更新」標記：文章和上一次推送的一樣，目前沒有標記');
@@ -350,6 +400,10 @@ ${rev ? `- 內容版本：${rev}（打包時間看 git 紀錄）` : '- 打包時
 - 快取：\`index.html\`、\`content.js\` 建議每次都確認有沒有更新（例如 \`Cache-Control: no-cache\`）；css／js 網址帶內容雜湊，\`assets/media/\` 的檔名不會重複使用，都可以長時間快取。
 `);
 
+  // 推送紀錄：先照上一次推送的內容寫回（只打包不推送時資料夾和線上一樣），--push 時再加這一筆
+  const pushes = readPushLog();
+  write(LOG_FILE, pushLogJson(pushes));
+
   const files = []; const walk = (d) => { for (const n of fs.readdirSync(d)) { if (n === '.git') continue; const p = path.join(d, n); fs.statSync(p).isDirectory() ? walk(p) : files.push(p); } }; walk(OUT);
 
   // 安全檢查：成品裡不能出現公司內部的網域（2026-11-23 使用者要求外部不能有任何方式連到公司）
@@ -369,10 +423,17 @@ ${rev ? `- 內容版本：${rev}（打包時間看 git 紀錄）` : '- 打包時
   if (!fs.existsSync(path.join(OUT, '.git'))) throw new Error(`${OUT} 還不是 git repo，請先照 docs/STATIC.md 設定一次`);
   git(['add', '-A']);
   if (!git(['status', '--porcelain'])) { log('內容和上次一樣，沒有要推送的'); return; }
+  // 推送紀錄加這一筆；上一筆就是目前的 HEAD，補上它的 commit 代號
+  let head = ''; try { head = git(['rev-parse', 'HEAD']); } catch {}
+  if (pushes[0] && !pushes[0].commit && head) pushes[0].commit = head;
+  pushes.unshift({ at: new Date().toISOString(), rev: rev ? +rev : null, changes: articleChanges(prevPushed, ARTICLES, ARTICLES_EN) });
+  write(LOG_FILE, pushLogJson(pushes));
+  git(['add', '-A']);
   git(['commit', '-q', '-m', `更新說明中心${rev ? `（內容版本 ${rev}）` : ''}`]);
-  git(['push', '-q']);
+  try { git(['push', '-q']); }
+  catch (e) { git(['reset', '-q', 'HEAD~1']); throw new Error(`推送失敗，已取消這次的 commit（推送紀錄沒有加）：${e.message}`); }
   log(`已推送：${git(['log', '--oneline', '-1'])}`);
 }
 
 if (require.main === module) main().catch((e) => { console.error(`✗ ${e.message}`); process.exit(1); });
-module.exports = { pushMarks };   // 給 server/test.js 測標記規則
+module.exports = { pushMarks, articleChanges, readPushLog };   // 給 server/test.js 測標記規則

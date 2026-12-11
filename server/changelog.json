@@ -1,6 +1,7 @@
 {
   "說明": "網站程式的修改紀錄，顯示在編輯後台「修改紀錄 › 網站程式修改」。每次改程式（不是在後台改內容）就在 changes 最前面加一筆：date 日期、text 白話說明改了什麼；commit 是 git 的版本代號，推送後可以補上，留空也可以。",
   "changes": [
+    { "date": "2026-12-11", "text": "編輯後台：「修改紀錄」加上「Github版推送」分頁，列出每次推上 docs.moonland.ai 的時間、內容版本、和上一次比新增／更新／移除的文章與 commit，上方顯示 Github版落後編輯後台幾個版本。紀錄由 tools/build-static.js --push 寫進 Github版的 push-log.json（不記推送者名字，因為那個檔公開），後台由瀏覽器直接讀；舊的 14 次推送從 git 紀錄補建" },
     { "date": "2026-12-10", "text": "說明中心版頭：左上角 moonland.ai logo 改連到主站 moonland.ai；旁邊的「說明中心」改成連結，按了回說明中心首頁（滑過會變亮）。手機寬度照舊隱藏「說明中心」，回首頁用目錄的「首頁」" },
     { "date": "2026-12-08", "text": "說明中心：照主站加上幣別圖示。「付費」標籤加寶石圖示；文章標題、文章列表、目錄分組名稱裡的 Credit 加閃電（黃色，主站 point #eee354，淺色模式用深黃 #6b5f00）、Gem 加寶石（紫色 #c27aff）；「Credit 與 Gem」這篇的比較表欄名與粗體 Credit／Gem 也加。其他文章內文不加" },
     { "date": "2026-12-07", "commit": "89b119c", "text": "新增 /docs-update 流程：依 moonland.ai 更新日誌抓新項目、判斷要改的文章、撰寫與英文版、檢查後再決定推 Github版；附檢查工具 tools/check-content.js（舊名稱、連結、歷程寫法、英文版、圖片尺寸）與截圖整理工具 tools/shots.py" },

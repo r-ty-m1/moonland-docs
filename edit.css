@@ -151,6 +151,9 @@ label.ed-pick input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: va
 .ed-seg a:hover { color: var(--fg); }
 .ed-seg a[aria-current] { background: var(--accent-soft); color: var(--fg); font-weight: 500; }
 .ed-code-log td:first-child { white-space: nowrap; }
+.ed-push-log td:first-child, .ed-push-log td:nth-child(2), .ed-push-log th { white-space: nowrap; }
+.ed-push-part + .ed-push-part { margin-top: 4px; }
+.ed-push-part b { font-weight: 500; color: var(--fg-2); margin-right: 4px; }
 .ed-del:hover:not(:disabled) { color: var(--warn-ink); }
 .chip.ed-new { color: var(--accent-ink); border-color: var(--accent-line); background: var(--accent-soft); }
 .chip.ed-mod { color: var(--warn-ink); border-color: var(--warn-line); background: var(--warn-soft); }

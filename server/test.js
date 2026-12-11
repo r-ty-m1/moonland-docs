@@ -155,6 +155,11 @@ assert.match(fs.readFileSync(path.join(ROOT, 'script.js'), 'utf8'), /if \(VIEWS\
     const n = pushMarks({ a: { t: 'A', body: 'x' }, b: { t: 'B', body: 'y2' }, c: { t: 'C', body: 'z' } }, { a: { t: 'A2', body: 'x' } }, prev, '2026-12-04', new Set(['a', 'b']));
     assert.deepEqual(n, { at: '2026-12-04', zh: { c: 'new' }, en: {} }, '標記：--no-mark 的文章不標更新');
     assert.deepEqual(pushMarks({ a: { t: 'A', body: 'x' }, b: { t: 'B', body: 'y2' } }, prev.en, prev, '2026-12-04', new Set(['b'])), prev.marks, '標記：只有 --no-mark 的文章改了要沿用上一批');
+    // 推送紀錄（2026-12-11）：和上一次推送比，列出新增、更新、移除的文章（含標題）
+    const { articleChanges } = require(path.join(ROOT, 'tools/build-static.js'));
+    assert.deepEqual(articleChanges(prev, { b: { t: 'B', body: 'y2' }, c: { t: 'C', body: 'z' } }, { a: { t: 'A', body: 'x' }, b: { t: 'B', body: 'y' } }),
+      { zhNew: [['c', 'C']], zhUpd: [['b', 'B']], zhDel: [['a', 'A']], enNew: [['b', 'B']], enUpd: [] }, '推送紀錄：新增、更新、移除');
+    assert.deepEqual(articleChanges(null, { a: { t: 'A' } }, {}), { zhNew: [], zhUpd: [], zhDel: [], enNew: [], enUpd: [] }, '推送紀錄：沒有上一次推送就不列');
   }
   // 狀態列（第 7 列）時間到了不會自己變：打開試算表、每小時都要能整批更新（2026-12-01）
   sheet.getRange(6, 2).setValue(false);

@@ -4,7 +4,7 @@
 // - 示範版（GitHub Pages 預覽，沒有伺服器）：登入是模擬的，修改只存在這台電腦的瀏覽器（localStorage ml-editor-demo）
 // - 預覽用 markup.js 的 renderMarkup，和說明中心的畫面一樣；內容格式轉換與檢查在 model.js
 // - 網址：#pages 頁面列表、#edit/代號 編輯、#new/位置 新增、#todo 待辦清單（#todo 新增文章、#todo/edit 修改文章、#todo/wish 功能許願池）、#shelf 草稿與封存（#drafts #archive #trash 跳到該區；封存與最近刪除可以多選）、#media 圖庫、
-//   #survey 訪客問卷（吉吉問的匿名問卷統計）、#log 修改紀錄（內容）、#log/code 網站程式的修改紀錄（server/changelog.json）、#tools 檢查與備份、#editors 編輯者名單、#help 使用說明
+//   #survey 訪客問卷（吉吉問的匿名問卷統計）、#log 修改紀錄（內容）、#log/code 網站程式的修改紀錄（server/changelog.json）、#log/push 推上 Github版的紀錄（docs.moonland.ai/push-log.json）、#tools 檢查與備份、#editors 編輯者名單、#help 使用說明
 // =========================================================
 
 Object.assign(ICONS, {
@@ -1482,7 +1482,7 @@ function viewHelp() {
         <li><b>開終端機</b>：檔案總管打開 <code>U:\\_研發\\tznung\\moonland-docs\\repo</code>，在網址列輸入 <code>powershell</code> 按 Enter。</li>
         <li><b>打包（先不推送）</b>：輸入 <code>node tools/build-static.js</code> 按 Enter。最後出現「完成」和檔案數、大小就好了；有新影片時要等幾分鐘。</li>
         <li><b>預覽</b>：輸入 <code>python -m http.server 8091 -d ..\\moonland-docs-site</code>，用瀏覽器打開 <code>http://localhost:8091</code> 看改過的頁面。看完回終端機按 Ctrl + C。</li>
-        <li><b>推送</b>：輸入 <code>node tools/build-static.js --push</code>。出現「已推送」就完成；出現「內容和上次一樣」表示沒有新內容，不會推送。</li>
+        <li><b>推送</b>：輸入 <code>node tools/build-static.js --push</code>。出現「已推送」就完成；出現「內容和上次一樣」表示沒有新內容，不會推送。推送紀錄會出現在「修改紀錄 › Github版推送」。</li>
         <li><b>確認上線</b>：用手機或公司外的網路打開 docs.moonland.ai（公司電腦連不到外部網址，不代表網站壞了）。推送後多久會更新，依工程師的設定。</li>
       </ol>
       <p><b>遇到狀況</b></p>
@@ -1548,6 +1548,52 @@ function loadChanges() {
   loadChanges.p = fetch('server/changelog.json', { cache: 'no-cache' }).then((r) => r.json()).then((j) => { codeChanges = j.changes || []; })
     .catch(() => { codeChanges = []; }).then(() => { loadChanges.p = null; if (/^#log\/code/.test(location.hash)) render(); });
 }
+// 推上 Github版的紀錄（2026-12-11 使用者要求）：tools/build-static.js --push 每次寫進 Github版的 push-log.json，
+// 這裡由瀏覽器直接讀 docs.moonland.ai（Github版不會連回公司；公司電腦連不到外部網址時顯示讀不到）
+const GH_SITE = 'https://docs.moonland.ai';
+const GH_REPO = 'https://github.com/MoonShineVFX/moonland-docs-site';
+let ghPushes = null, ghPushErr = '';
+function loadPushes(force) {
+  if (loadPushes.p || (ghPushes && !force)) return;
+  ghPushErr = '';
+  loadPushes.p = fetch(`${GH_SITE}/push-log.json?t=${Date.now()}`, { cache: 'no-store' })
+    .then(async (r) => {
+      if (!r.ok && r.status !== 404) throw new Error(`HTTP ${r.status}`);
+      // 還沒有紀錄檔時 docs.moonland.ai 會回首頁（不是 404），一樣當成還沒有
+      try { return JSON.parse(await r.text()); } catch { throw new Error('Github版還沒有推送紀錄，下一次推送後就會有'); }
+    })
+    .then((j) => { ghPushes = j.pushes || []; })
+    .catch((x) => { ghPushes = []; ghPushErr = x.message || String(x); })
+    .then(() => { loadPushes.p = null; if (/^#log\/push/.test(location.hash)) render(); });
+}
+function viewPushLog(head, logHit, logMark, noHit) {
+  loadPushes();
+  const hint = `<p class="ed-hint">網站負責人把內容推上對外的 <a href="${GH_SITE}" target="_blank" rel="noopener">docs.moonland.ai</a>（Github版）的紀錄，新的在前。每次推送會帶上當時「內容修改」的所有已公開文章，這裡列出和上一次推送比起來新增、更新、移除的文章。<button type="button" class="ed-link" data-act="push-reload">重新讀取</button></p>`;
+  if (!ghPushes) return `${head}${hint}<p class="ed-hint">讀取中…</p>`;
+  if (/還沒有推送紀錄/.test(ghPushErr)) return `${head}${hint}<p class="ed-hint ed-empty">${esc(ghPushErr)}。之前的推送可以到 <a href="${GH_REPO}/commits/main" target="_blank" rel="noopener">GitHub 的 commit 紀錄</a>查看。</p>`;
+  if (ghPushErr) return `${head}${hint}<div class="ed-note"><b>讀不到推送紀錄</b>${esc(ghPushErr)}。這台電腦可能連不到外部網址；也可以到 <a href="${GH_REPO}/commits/main" target="_blank" rel="noopener">GitHub 的 commit 紀錄</a>查看。</div>`;
+  const last = ghPushes[0];
+  const fmt = (iso) => { const d = new Date(iso); return isNaN(d) ? esc(iso || '') : `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const behind = last && last.rev && S.rev ? S.rev - last.rev : 0;
+  const status = last ? `<div class="ed-note"><b>Github版目前是內容版本 ${last.rev || '？'}（${fmt(last.at)} 推送）</b>${behind > 0 ? `編輯後台目前是版本 ${S.rev}，之後的 ${behind} 次存檔還沒推上去（不一定都是文章，也包含待辦、布告欄等）。` : behind === 0 ? '和編輯後台目前的內容版本相同。' : ''}</div>` : '';
+  const link = (id, t) => (S.pages[id] ? `<a href="#edit/${esc(id)}">${logMark(t)}</a>` : `<span>${logMark(t)}</span>`);
+  const part = (label, arr) => (arr && arr.length ? `<div class="ed-push-part"><b>${label}</b> ${arr.map(([id, t]) => link(id, t)).join('、')}</div>` : '');
+  const what = (x) => {
+    const c = x.changes;
+    if (x.first) return '<span class="ed-hint">第一次推送（建立 Github版）</span>';
+    if (!c) return '<span class="ed-hint">—</span>';
+    const html = part('中文新增', c.zhNew) + part('中文更新', c.zhUpd) + part('中文移除', c.zhDel) + part('英文新增', c.enNew) + part('英文更新', c.enUpd);
+    return html || '<span class="ed-hint">文章沒有變動（只更新網站程式或版面）</span>';
+  };
+  const words = (x) => [x.rev, x.commit, fmt(x.at), ...Object.values(x.changes || {}).flat().map((a) => a[1])];
+  const rows = ghPushes.filter((x) => logHit(...words(x)));
+  return `${head}${hint}${status}
+    <div class="ed-logbar">${logSearchBox('搜尋：輸入文章名稱、內容版本或 commit 代號')}</div>
+    ${!rows.length ? noHit : `<div class="ed-tbl"><table class="ed-table ed-push-log"><thead><tr><th>推送時間</th><th>內容版本</th><th>和上一次比</th><th>commit</th></tr></thead><tbody>
+    ${rows.map((x) => `<tr><td data-label="推送時間">${fmt(x.at)}</td><td data-label="內容版本">${x.rev ? logMark(String(x.rev)) : '—'}</td><td data-label="和上一次比">${what(x)}</td>
+      <td data-label="commit">${x.commit ? `<a href="${GH_REPO}/commit/${esc(x.commit)}" target="_blank" rel="noopener"><code>${logMark(x.commit.slice(0, 7))}</code></a>` : '<span class="ed-hint">最新</span>'}</td></tr>`).join('')}
+    </tbody></table></div>`}`;
+}
 // 修改紀錄（2026-11-26 使用者要求）：今天以前的日期一律收合；上方可以用關鍵字搜尋（頁面、動作、編輯者、程式修改的說明與版本代號），
 // 搜尋時符合的日期全部展開、關鍵字標黃
 const logDayKey = (iso) => { const d = new Date(iso); return isNaN(d) ? String(iso || '') : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -1563,10 +1609,10 @@ function logSearchBox(ph) {
   return `<label class="ed-pageq ed-logq">${ic('search')}<span class="vh">搜尋修改紀錄</span><input type="search" id="logQ" placeholder="${ph}" value="${esc(logF.q)}" autocomplete="off"></label>`;
 }
 function viewLog(sub) {
-  const code = sub === 'code';
+  const code = sub === 'code', push = sub === 'push';
+  const segA = (href, on, t) => `<a href="${href}" role="tab" aria-selected="${on}"${on ? ' aria-current="page"' : ''}>${t}</a>`;
   const seg = `<div class="ed-seg" role="tablist" aria-label="修改紀錄的種類">
-    <a href="#log" role="tab" aria-selected="${!code}"${code ? '' : ' aria-current="page"'}>內容修改</a>
-    <a href="#log/code" role="tab" aria-selected="${code}"${code ? ' aria-current="page"' : ''}>網站程式修改</a></div>`;
+    ${segA('#log', !code && !push, '內容修改')}${segA('#log/code', code, '網站程式修改')}${segA('#log/push', push, 'Github版推送')}</div>`;
   const today = logDayKey(new Date().toISOString());
   const yest = logDayKey(new Date(Date.now() - 864e5).toISOString());
   const WEEK = '日一二三四五六';
@@ -1576,6 +1622,7 @@ function viewLog(sub) {
   const group = (rows, keyOf) => { const days = []; for (const x of rows) { const k = keyOf(x); if (!days.length || days[days.length - 1].k !== k) days.push({ k, rows: [] }); days[days.length - 1].rows.push(x); } return days; };
   const foldBtn = (n) => (n > 1 ? '<button type="button" class="ed-btn sm" data-act="log-fold">全部收合／展開</button>' : '');
   const noHit = `<p class="ed-hint ed-empty">找不到含「${esc(logF.q.trim())}」的紀錄。</p>`;
+  if (push) return viewPushLog(`${tabs('log')}<div class="ed-head"><div><h1>修改紀錄</h1></div></div>${seg}`, logHit, logMark, noHit);
   if (code) {
     loadChanges();
     const all = codeChanges;
@@ -2600,6 +2647,7 @@ document.addEventListener('click', (e) => {
     else if (a === 'survey-days') { surveyDays = +b.dataset.days; render(); }
     else if (a === 'survey-csv') surveyCsv();
     else if (a === 'log-days') { logF.days = +b.dataset.days; render(); }
+    else if (a === 'push-reload') { ghPushes = null; loadPushes(true); render(); }
     else if (a === 'log-fold') { const ds = [...app.querySelectorAll('.ed-logday')]; const open = !ds.every((d) => d.open); ds.forEach((d) => { d.open = open; }); }
     else if (a === 'spot-go') { const x = spots[+b.dataset.i]; if (x) jumpToLine(x.line, x.needle); }
     else if (a === 'spot-open') { pendingSpot = +b.dataset.i; pendingLang = b.dataset.lang || 'zh'; location.hash = `#edit/${b.dataset.id}`; }
