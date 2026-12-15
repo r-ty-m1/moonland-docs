@@ -652,12 +652,24 @@ async function s3Test() {
     assert.equal((await fin({ path: st2.path, ratio: 1 })).status, 400, '不是 MP4 要拒絕');
     assert.ok(!objects.has(`media/${st2.path}`), '不合格的檔案要從 S3 刪掉');
 
-    // 備份包含 S3 上的圖片與影片；還原時放回 S3
+    // 音訊（2026-12-15）：MP3 經伺服器存進 S3，沒有寬高比；不是 MP3 的要拒絕
+    const sendAudio = (body, type = 'audio/mpeg') => owner('/api/editor/media?page=quick-start', { method: 'POST', headers: { 'content-type': type }, body });
+    const mp3 = Buffer.concat([Buffer.from('ID3\x04', 'latin1'), Buffer.alloc(9e6)]);   // 比圖片的上限大
+    const au = await (await sendAudio(mp3)).json();
+    assert.match(au.path, /^start\/quick-start-\d{2}\.mp3$/, '音訊要依規則命名');
+    assert.equal(objects.get(`media/${au.path}`).type, 'audio/mpeg');
+    assert.match(await (await fetch(b + '/content.js')).text(), new RegExp(`"${au.n}":\\["${au.path}"\\]`), 'content.js 要有新音訊');
+    assert.equal((await sendAudio(Buffer.from([0xff, 0xfb, 0x90, 0x00, 0, 0]))).status, 201, '沒有 ID3 標籤的 MP3 也要收');
+    assert.equal((await sendAudio(Buffer.from('RIFF\x10\x00\x00\x00WAVEfmt ', 'latin1'))).status, 400, 'WAV 要拒絕');
+    assert.equal((await sendAudio(Buffer.from([0xff, 0xf1, 0x50, 0x80, 0, 0]))).status, 400, 'AAC 要拒絕');
+
+    // 備份包含 S3 上的圖片、影片與音訊；還原時放回 S3
     const bk = await (await owner('/api/editor/backup')).json();
-    assert.ok(bk.files[img.path] && bk.files[st.path], '備份要包含 S3 上的圖片與影片');
+    assert.ok(bk.files[img.path] && bk.files[st.path] && bk.files[au.path], '備份要包含 S3 上的圖片、影片與音訊');
     objects.clear();
     assert.equal((await owner('/api/editor/restore', { method: 'POST', body: JSON.stringify(bk) })).status, 200);
     assert.ok(objects.has(`media/${img.path}`) && objects.has(`media/${st.path}`), '還原要把檔案放回 S3');
+    assert.equal(objects.get(`media/${au.path}`).type, 'audio/mpeg', '還原的音訊格式要對');
     assert.ok(signed.every(Boolean), '每個 S3 請求都要有簽章');
     console.log('✓ 物件儲存：圖片與影片存進 S3、讀取轉址、大小與格式檢查、備份還原都正常（模擬 Silo）');
   } finally {

@@ -108,7 +108,7 @@
 - 檔案放法和圖片一樣（例如 `assets/media/models/m-3d-01.glb`），在 `data/media.js` 加一行 `["models/m-3d-01.glb", 1.5]`，文章寫 `[3d 編號]`。
 - 每個檔案盡量在 **10 MB 以內**（Pixal3D 用「高相容」或 2K 材質匯出）。不要用 Draco／KTX2 壓縮的 GLB：解壓程式要從 Google 網站下載，公司內部網路可能連不到。
 - 檢視程式是 Google 的 model-viewer 4.4.0（Apache-2.0），檔案在 `assets/vendor/model-viewer.min.js`，只有讀者點了按鈕才會載入。更新版本時，從 `https://cdn.jsdelivr.net/npm/@google/model-viewer@<版本>/dist/model-viewer.min.js` 下載換掉即可。
-- 編輯後台可以上傳圖片與影片（MP4），3D 檔和音訊還不行，要由平台組放進網站檔案。
+- 編輯後台可以上傳圖片、影片（MP4）和音訊（MP3），3D 檔還不行，要由平台組放進網站檔案。
 
 ### 分類與命名規則
 
@@ -174,7 +174,7 @@ assets/media/<區域資料夾>/<文章代號>-<序號>.<副檔名>
 - **公司帳號登入**：`vibe.yaml` 的 `auth.mode: oidc`，網站自己當 OIDC client（`server/editor.js`，授權碼流程＋PKCE，請求 `employee_number`）。平台部署時自動注入 `OIDC_ISSUER`、`OIDC_CLIENT_ID`、`OIDC_CLIENT_SECRET`。只有編輯後台要登入，說明中心照常不用。登出只登出本站，公司帳號維持登入。
 - **誰能編輯**：`server/owners.json` 的員工編號永遠是主管理員（不能在後台移除，改了要重新部署）；其他人由主管理員在「編輯者名單」新增。權限判斷都在伺服器。
 - **內容存在伺服器**：`DATA_DIR`（部署時是 `/app/storage`，`vibe.yaml` 的 persistence）裡的 `content.json`。第一次啟動時從 `data/*.js` 複製；之後說明中心讀伺服器產生的 `/content.js`（`index.html` 裡 `<!-- content -->` 那段會被換掉），存檔後立刻生效。
-- **上傳圖片與影片**：圖片由瀏覽器先縮到 1600px 寬、轉成 WebP，再經伺服器存檔；影片（MP4、90 MB 以內）由瀏覽器拿伺服器簽好的網址直接傳到物件儲存，不經過網站。伺服器依命名規則取檔名（`區域/文章代號-序號.副檔名`）、給新編號，網址和程式附的檔案一樣是 `assets/media/...`。
+- **上傳圖片與影片**：圖片由瀏覽器先縮到 1600px 寬、轉成 WebP，再經伺服器存檔；影片（MP4、90 MB 以內）由瀏覽器拿伺服器簽好的網址直接傳到物件儲存，不經過網站；音訊（MP3、20 MB 以內）和圖片一樣經伺服器存檔。伺服器依命名規則取檔名（`區域/文章代號-序號.副檔名`）、給新編號，網址和程式附的檔案一樣是 `assets/media/...`。
   - 存在哪裡：平台有提供物件儲存（`vibe.yaml` 的 `storage: s3`，程式在 `server/s3.js`，只用 Node 內建模組）時存在 S3 的 `media/<區域>/<檔名>`，讀取時伺服器轉址到簽好的網址；沒有 S3 設定時（本機直接跑）圖片存在 `DATA_DIR/media/`，不能傳影片。
   - 程式附的媒體（`assets/media/`，約 220 MB）維持放在程式裡：GitHub Pages 預覽版要用，而且不會被後台改動。
 - **草稿**：頁面勾選「草稿，先不公開」就只在後台看得到（`draft: true`，`model.js` 的 `toSite` 會跳過），全部列在「草稿與封存」分頁。公開的頁面連到草稿，儲存時會提醒。

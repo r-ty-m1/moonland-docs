@@ -64,16 +64,16 @@
 
 <dialog class="ed-dlg" id="imgDlg" aria-labelledby="imgDlgT">
   <form method="dialog" id="imgForm">
-    <h2 id="imgDlgT">插入圖片或影片</h2>
+    <h2 id="imgDlgT">插入圖片、影片或音訊</h2>
     <fieldset class="ed-f ed-radios"><legend>來源</legend>
       <label><input type="radio" name="kind" value="upload" checked> 從電腦上傳</label>
-      <label><input type="radio" name="kind" value="old"> 網站上已經有的圖片或影片（從圖庫挑選或輸入編號）</label>
+      <label><input type="radio" name="kind" value="old"> 網站上已經有的檔案（從圖庫挑選或輸入編號）</label>
     </fieldset>
-    <label class="ed-f" data-kind="upload"><span>選擇圖片或影片<small>影片限 MP4、90 MB 以內</small></span><input name="file" type="file" accept="image/*,video/mp4"></label>
+    <label class="ed-f" data-kind="upload"><span>選擇圖片、影片或音訊<small>影片限 MP4、90 MB 以內；音訊限 MP3、20 MB 以內</small></span><input name="file" type="file" accept="image/*,video/mp4,audio/mpeg,.mp3"></label>
     <label class="ed-f" data-kind="old" hidden><span>編號</span><input name="num" inputmode="numeric" pattern="\d+" maxlength="5"></label>
     <button type="button" class="ed-btn ed-pick" data-kind="old" data-pick-for="num" hidden>從圖庫挑選</button>
     <div class="ed-thumb" id="imgThumb"></div>
-    <label class="ed-f"><span>說明<small>選填，會顯示在圖片或影片下方</small></span><input name="cap" maxlength="80"></label>
+    <label class="ed-f"><span>說明<small>選填，會顯示在圖片、影片或音訊下方</small></span><input name="cap" maxlength="80"></label>
     <p class="ed-err" role="alert"></p>
     <div class="ed-dlg-acts"><button class="ed-btn" value="cancel" formnovalidate>取消</button><button class="ed-btn ed-primary" value="ok">插入</button></div>
   </form>

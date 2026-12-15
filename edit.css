@@ -274,6 +274,7 @@ label.ed-pick input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: va
 .ed-radios input { accent-color: var(--brand-ic); width: 16px; height: 16px; margin: 0; }
 .ed-dlg-acts { display: flex; justify-content: flex-end; gap: 8px; }
 .ed-thumb img, .ed-thumb video { display: block; max-height: 200px; max-width: 100%; width: auto; border-radius: 10px; border: 1px solid var(--line); }
+.ed-thumb audio { display: block; width: 100%; height: 40px; }
 .ed-thumb:empty { display: none; }
 .ed-dlg textarea { resize: vertical; line-height: 1.6; }
 .ed-cmp-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

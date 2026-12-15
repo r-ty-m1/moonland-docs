@@ -31,7 +31,9 @@ const freshTrash = (arr) => (Array.isArray(arr) ? arr : []).filter((x) => x && D
 const AREAS = ['start', 'chat', 'image', 'video', 'lab', 'recipes', 'models', 'team', 'support'];
 // 影片直接從瀏覽器傳到 S3：單次上傳，留在 Cloudflare 單一請求 100 MB 的限制以內
 const VIDEO_MAX = 90 * 1024 * 1024;
-const UPLOAD_RE = /^[a-z]+\/[a-z0-9-]+-\d{2,3}\.(?:webp|jpg|mp4)$/;
+// 音訊（MP3）和圖片一樣經伺服器存檔（2026-12-15 使用者要求）
+const AUDIO_MAX = 20 * 1024 * 1024;
+const UPLOAD_RE = /^[a-z]+\/[a-z0-9-]+-\d{2,3}\.(?:webp|jpg|mp4|mp3)$/;
 
 module.exports = function createEditor({ ROOT, DATA_DIR, send, sendJson }) {
   const OIDC = { issuer: process.env.OIDC_ISSUER || '', id: process.env.OIDC_CLIENT_ID || '', secret: process.env.OIDC_CLIENT_SECRET || '' };
@@ -331,8 +333,8 @@ module.exports = function createEditor({ ROOT, DATA_DIR, send, sendJson }) {
   function nameFor(url, ext) {
     const pageId = url.searchParams.get('page') || '';
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(pageId)) return [null, '頁面代號不合格'];
-    const ratio = +(+url.searchParams.get('ratio')).toFixed(4);
-    if (!(ratio > 0.05 && ratio < 20)) return [null, '寬高比不正確'];
+    const ratio = ext === 'mp3' ? null : +(+url.searchParams.get('ratio')).toFixed(4);   // 音訊沒有寬高比
+    if (ratio !== null && !(ratio > 0.05 && ratio < 20)) return [null, '寬高比不正確'];
     const MEDIA = allMedia();
     let area = url.searchParams.get('area');
     if (!AREAS.includes(area)) area = Model.areaFor(pageId, C.sections, MEDIA);
@@ -348,7 +350,7 @@ module.exports = function createEditor({ ROOT, DATA_DIR, send, sendJson }) {
   function addUpload(rel, ratio) {
     const MEDIA = allMedia();
     const n = String(Math.max(-1, ...[...Object.keys(MEDIA), ...Object.keys(deletedMedia)].map(Number).filter(Number.isFinite)) + 1);
-    uploads = { ...uploads, [n]: [rel, ratio] };
+    uploads = { ...uploads, [n]: ratio ? [rel, ratio] : [rel] };
     writeJson('media.json', uploads);
     buildContentJs();
     return n;
@@ -407,18 +409,20 @@ module.exports = function createEditor({ ROOT, DATA_DIR, send, sendJson }) {
     return fs.readFileSync(path.join(MEDIA_DIR, rel));
   }
 
-  // 上傳圖片：瀏覽器已經縮好、轉好 WebP（或 JPEG），伺服器只檢查、命名、給編號
+  // 上傳圖片與音訊：圖片在瀏覽器已經縮好、轉好 WebP（或 JPEG），音訊是原本的 MP3；伺服器只檢查、命名、給編號
   async function upload(req, url, buf) {
     const isWebp = buf.length > 12 && buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP';
     const isJpeg = buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
-    if (!isWebp && !isJpeg) return [400, { error: '只接受 WebP 或 JPEG 圖片' }];
-    const [name, bad] = nameFor(url, isWebp ? 'webp' : 'jpg');
+    // MP3：開頭是 ID3 標籤，或 MPEG Layer III 的同步碼
+    const isMp3 = buf.length > 3 && (buf.toString('latin1', 0, 3) === 'ID3' || (buf[0] === 0xff && (buf[1] & 0xe6) === 0xe2));
+    if (!isWebp && !isJpeg && !isMp3) return [400, { error: '只接受 WebP、JPEG 圖片或 MP3 音訊' }];
+    const [name, bad] = nameFor(url, isWebp ? 'webp' : isJpeg ? 'jpg' : 'mp3');
     if (!name) return [400, { error: bad }];
     reserved.set(name.rel, Date.now() + 60e3);
     try {
-      await saveFile(name.rel, buf, isWebp ? 'image/webp' : 'image/jpeg');
+      await saveFile(name.rel, buf, isWebp ? 'image/webp' : isJpeg ? 'image/jpeg' : 'audio/mpeg');
     } catch (e) {
-      console.error('上傳圖片失敗', e.message);
+      console.error('上傳圖片或音訊失敗', e.message);
       return [e.code === 'XMinioAdminBucketQuotaExceeded' ? 507 : 502, { error: e.message }];
     } finally { reserved.delete(name.rel); }
     const n = addUpload(name.rel, name.ratio);
@@ -472,7 +476,7 @@ module.exports = function createEditor({ ROOT, DATA_DIR, send, sendJson }) {
     for (const [rel] of Object.values(ups)) {
       if (!UPLOAD_RE.test(rel) || typeof files[rel] !== 'string') continue;
       const ext = rel.split('.').pop();
-      await saveFile(rel, Buffer.from(files[rel], 'base64'), { webp: 'image/webp', jpg: 'image/jpeg', mp4: 'video/mp4' }[ext]);
+      await saveFile(rel, Buffer.from(files[rel], 'base64'), { webp: 'image/webp', jpg: 'image/jpeg', mp4: 'video/mp4', mp3: 'audio/mpeg' }[ext]);
     }
     uploads = ups;
     writeJson('media.json', uploads);
@@ -530,7 +534,7 @@ module.exports = function createEditor({ ROOT, DATA_DIR, send, sendJson }) {
       let out;
       if (pathname === '/api/editor/state' && req.method === 'GET') out = [200, stateFor(user)];
       else if (pathname === '/api/editor/state' && req.method === 'PUT') out = putState(user, role, JSON.parse((await readBody(req, 30e6)).toString() || 'null'));
-      else if (pathname === '/api/editor/media' && req.method === 'POST') out = await upload(req, url, await readBody(req, 8e6));
+      else if (pathname === '/api/editor/media' && req.method === 'POST') out = await upload(req, url, await readBody(req, /^audio\//.test(req.headers['content-type'] || '') ? AUDIO_MAX : 8e6));
       else if (pathname === '/api/editor/media/delete' && req.method === 'POST') out = await deleteUploads(user, JSON.parse((await readBody(req, 64e3)).toString() || 'null'));
       else if (pathname === '/api/editor/video/start' && req.method === 'POST') out = videoStart(url);
       else if (pathname === '/api/editor/video/finish' && req.method === 'POST') out = await videoFinish(JSON.parse((await readBody(req, 4096)).toString() || 'null'));

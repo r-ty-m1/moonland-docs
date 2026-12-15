@@ -997,16 +997,21 @@ linkForm.addEventListener('submit', (e) => {
   insertAt(`[${text.replace(/[\[\]]/g, '')}](${href})`);
 });
 
-// 圖片對話框：上傳的圖片縮到 1600px 寬、轉成 WebP，示範版存在瀏覽器裡；影片（正式版）直接傳到物件儲存
+// 圖片對話框：上傳的圖片縮到 1600px 寬、轉成 WebP，示範版存在瀏覽器裡；影片（正式版）直接傳到物件儲存；
+// 音訊（正式版，MP3）和圖片一樣經伺服器存檔
 const imgDlg = document.getElementById('imgDlg');
 const imgForm = document.getElementById('imgForm');
 let pendingImg = null;
 let pendingVid = null;   // { file, ratio }：正式版才能上傳影片，直接傳到物件儲存
+let pendingAud = null;   // File：正式版才能上傳音訊
+const AUDIO_MAX = 20 * 1024 * 1024;
+const isAudioFile = (f) => f.type.startsWith('audio/') || /\.mp3$/i.test(f.name);
 const isVideoNum = (n) => MEDIA[n] && /\.mp4$/.test(MEDIA[n][0]);
+const isAudioNum = (n) => MEDIA[n] && /\.mp3$/i.test(MEDIA[n][0]);
 function openImage() {
   imgForm.reset();
   pendingImg = null;
-  pendingVid = null;
+  pendingVid = pendingAud = null;
   document.getElementById('imgThumb').innerHTML = '';
   imgForm.querySelector('.ed-err').textContent = '';
   syncKind(imgForm);
@@ -1026,12 +1031,20 @@ imgForm.addEventListener('change', async (e) => {
   const f = imgForm;
   const thumb = document.getElementById('imgThumb');
   const err = f.querySelector('.ed-err');
-  if (e.target.name === 'kind') { syncKind(f); thumb.innerHTML = ''; pendingImg = pendingVid = null; err.textContent = ''; return; }
+  if (e.target.name === 'kind') { syncKind(f); thumb.innerHTML = ''; pendingImg = pendingVid = pendingAud = null; err.textContent = ''; return; }
   if (e.target.name === 'file' && f.elements.file.files[0]) {
     const file = f.elements.file.files[0];
     err.textContent = '';
-    pendingImg = pendingVid = null;
+    pendingImg = pendingVid = pendingAud = null;
     thumb.innerHTML = '';
+    if (isAudioFile(file)) {
+      if (!LIVE) { err.textContent = '示範版不能上傳音訊，正式版才可以。'; return; }
+      if (!/\.mp3$/i.test(file.name) && !/^audio\/(mpeg|mp3)$/.test(file.type)) { err.textContent = '音訊只接受 MP3。'; return; }
+      if (file.size > AUDIO_MAX) { err.textContent = '音訊超過 20 MB，請先壓縮或剪短。'; return; }
+      pendingAud = file;
+      thumb.innerHTML = `<audio src="${URL.createObjectURL(file)}" controls preload="metadata"></audio>`;
+      return;
+    }
     if (file.type.startsWith('video/')) {
       if (!LIVE) { err.textContent = '示範版不能上傳影片，正式版才可以。'; return; }
       if (file.type !== 'video/mp4') { err.textContent = '影片只接受 MP4。'; return; }
@@ -1047,7 +1060,8 @@ imgForm.addEventListener('change', async (e) => {
 imgForm.elements.num.addEventListener('input', () => {
   const n = imgForm.elements.num.value.trim();
   document.getElementById('imgThumb').innerHTML = isVideoNum(n) ? `<video src="${mediaUrl(n)}" muted controls preload="metadata"></video>`
-    : MEDIA[n] && /\.(webp|png|jpe?g|gif)$|^data:/.test(MEDIA[n][0]) ? `<img src="${mediaUrl(n)}" alt="">` : n ? '<p class="ed-hint">找不到這個編號的圖片或影片。</p>' : '';
+    : isAudioNum(n) ? `<audio src="${mediaUrl(n)}" controls preload="metadata"></audio>`
+    : MEDIA[n] && /\.(webp|png|jpe?g|gif)$|^data:/.test(MEDIA[n][0]) ? `<img src="${mediaUrl(n)}" alt="">` : MEDIA[n] ? '' : n ? '<p class="ed-hint">找不到這個編號的檔案。</p>' : '';
 });
 function videoRatio(file) {
   return new Promise((ok, fail) => {
@@ -1080,6 +1094,14 @@ async function uploadImage([dataUrl, ratio]) {
   S.uploads[j.n] = MEDIA[j.n];
   return j.n;
 }
+async function uploadAudio(file) {
+  const r = await api(`api/editor/media?${uploadPlace()}`, { method: 'POST', headers: { 'content-type': 'audio/mpeg' }, body: file });
+  const j = await jsonOf(r);
+  if (!r.ok) throw new Error(`上傳失敗：${errOf(r, j, '伺服器出了問題')}`);
+  MEDIA[j.n] = [j.path];
+  S.uploads[j.n] = MEDIA[j.n];
+  return j.n;
+}
 // 影片：伺服器給一個只能放這個檔案的上傳網址，瀏覽器直接傳到物件儲存（不經過網站），傳完再請伺服器給編號
 async function uploadVideo({ file, ratio }, progress) {
   const r = await api(`api/editor/video/start?${uploadPlace()}&ratio=${ratio}&size=${file.size}`, { method: 'POST' });
@@ -1107,16 +1129,22 @@ imgForm.addEventListener('submit', async (e) => {
   const f = imgForm;
   const err = f.querySelector('.ed-err');
   let n;
-  let video = false;
+  let k = 'i';   // 文章裡的語法：i 圖片、v 影片、a 音訊、3d 模型
   if (f.elements.kind.value === 'upload' && pendingVid) {
     e.preventDefault();
     err.textContent = '影片上傳中… 0%';
     try { n = await uploadVideo(pendingVid, (p) => { err.textContent = `影片上傳中… ${p}%`; }); } catch (x) { err.textContent = `${x.message}，請再試一次。`; return; }
     err.textContent = '';
-    video = true;
+    k = 'v';
+  } else if (f.elements.kind.value === 'upload' && pendingAud) {
+    e.preventDefault();
+    err.textContent = '音訊上傳中…';
+    try { n = await uploadAudio(pendingAud); } catch (x) { err.textContent = `${x.message}，請再試一次。`; return; }
+    err.textContent = '';
+    k = 'a';
   } else if (f.elements.kind.value === 'upload' && LIVE) {
     e.preventDefault();
-    if (!pendingImg) { err.textContent = '請先選擇一張圖片或影片。'; return; }
+    if (!pendingImg) { err.textContent = '請先選擇圖片、影片或音訊。'; return; }
     err.textContent = '上傳中…';
     try { n = await uploadImage(pendingImg); } catch (x) { err.textContent = `${x.message}，請再試一次。`; return; }
     err.textContent = '';
@@ -1128,13 +1156,13 @@ imgForm.addEventListener('submit', async (e) => {
     if (!persist()) { delete S.uploads[n]; delete MEDIA[n]; S.nextMedia--; e.preventDefault(); err.textContent = '瀏覽器空間不夠，示範版放不下這張圖片。'; return; }
   } else {
     n = f.elements.num.value.trim();
-    if (!MEDIA[n]) { e.preventDefault(); err.textContent = '找不到這個編號的圖片或影片。'; return; }
-    video = isVideoNum(n);
+    if (!MEDIA[n]) { e.preventDefault(); err.textContent = '找不到這個編號的檔案。'; return; }
+    k = KINDS[kindOf(MEDIA[n][0])][1];
   }
   const cap = f.elements.cap.value.trim().replace(/[\[\]]/g, '');
   e.preventDefault();
   imgDlg.close();
-  insertBlock(`[${video ? 'v' : 'i'} ${n}${cap ? ` ${cap}` : ''}]`);
+  insertBlock(`[${k} ${n}${cap ? ` ${cap}` : ''}]`);
 });
 
 // 前後比較對話框：左右各選一張（上傳或填編號），插入 :::compare 區塊
@@ -1437,9 +1465,10 @@ function viewHelp() {
       <div class="ed-cheat">${cheatSheet()}</div>
       <p>小提醒：連到別的頁面請用「連結」按鈕挑選，不要自己打網址；改了頁面的「網址代號」，其他頁面的連結會自動跟著改。</p>`)}
     ${sec('4. 圖片', `<ul>
-      <li><b>插入圖片或影片</b>：工具列「圖片」→ 從電腦上傳，或「從圖庫挑選」網站上已經有的圖片、影片。</li>
+      <li><b>插入圖片、影片或音訊</b>：工具列「圖片」→ 從電腦上傳，或「從圖庫挑選」網站上已經有的檔案。</li>
       <li>上傳的圖會自動縮小、轉成網頁用的格式，並自動取好檔名、給一個編號，<b>不用自己改檔名</b>${LIVE ? '' : '（正式版）'}。</li>
-      <li>影片只接受 MP4，90 MB 以內（正式版）；太大請先壓縮或剪短。上傳時畫面會顯示進度，傳完才能插入。音訊請交給網站負責人。</li>
+      <li>影片只接受 MP4，90 MB 以內（正式版）；太大請先壓縮或剪短。上傳時畫面會顯示進度，傳完才能插入。</li>
+      <li>音訊只接受 MP3，20 MB 以內（正式版）；其他格式（WAV、M4A…）請先轉成 MP3。</li>
       <li>截圖請盡量只截需要的部分，讀者在手機上才看得清楚；不要放有個人資料、密碼或公司機密的畫面。</li>
       <li>「圖片說明」會顯示在圖片下方，也能讓圖庫搜尋得到。</li>
       <li>文章裡圖片寫成 <code>[i 123 說明]</code>，123 是圖片編號；同一張圖可以用在很多篇。</li></ul>`)}
