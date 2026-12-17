@@ -11,6 +11,32 @@ global.window = {};
 require(path.join(ROOT, 'data/media.js'));
 const MEDIA = window.MEDIA;
 
+// --- YouTube 網址（2026-12-17）：markup.js 和 model.js 的規則要一樣 ---
+{
+  const mk = fs.readFileSync(path.join(ROOT, 'markup.js'), 'utf8');
+  const re = (s) => /const YT_RE = (.+);/.exec(s)[1];
+  assert.equal(re(mk), re(fs.readFileSync(path.join(ROOT, 'model.js'), 'utf8')), 'markup.js 和 model.js 的 YT_RE 要一樣');
+  const ytOf = new Function(`${mk.slice(mk.indexOf('const YT_RE'), mk.indexOf('let headingCount'))}; return ytOf;`)();
+  const id = 'M7lc1UVf-VE';
+  for (const [src, url, start, short] of [
+    [`https://www.youtube.com/watch?v=${id}`, `https://youtu.be/${id}`, 0, false],
+    [`https://www.youtube.com/watch?app=desktop&v=${id}&list=PL123&t=1m30s`, `https://youtu.be/${id}?t=90`, 90, false],
+    [`https://youtu.be/${id}?si=abcDEF&t=42`, `https://youtu.be/${id}?t=42`, 42, false],
+    [`youtube.com/live/${id}?feature=share`, `https://youtu.be/${id}`, 0, false],
+    [`https://m.youtube.com/shorts/${id}`, `https://www.youtube.com/shorts/${id}`, 0, true],
+    [`https://www.youtube.com/embed/${id}?start=5`, `https://youtu.be/${id}?t=5`, 5, false],
+  ]) {
+    assert.deepEqual(ytOf(src), { id, short, start, url }, src);
+    assert.equal(ytOf(url).url, url, '整理過的網址再整理一次要一樣');
+  }
+  for (const bad of ['', 'https://www.youtube.com/playlist?list=PL1234567890', 'https://www.youtube.com/@moonland', `https://evil.example/watch?v=${id}`, `https://youtube.com.evil.example/watch?v=${id}`, `https://youtu.be/${id}x`]) assert.equal(ytOf(bad), null, `要拒絕：${bad}`);
+  const M = require('../model.js');
+  assert.deepEqual(M.checkBody(`[yt https://youtu.be/${id} 說明]`, 'x', {}, {}), []);
+  assert.equal(M.checkBody('[yt https://example.com/a 說明]', 'x', {}, {}).length, 1, '看不懂的 YouTube 網址要提醒');
+  assert.equal(M.problemSpots('a\n[yt https://example.com/a 說明]', 'x', {}, {})[0].line, 1);
+  console.log('✓ YouTube：網址解析、開始時間、Shorts、錯誤網址都正常');
+}
+
 // --- 1. 媒體 ---
 const refs = new Set();
 const dataFiles = (dir) => fs.readdirSync(path.join(ROOT, dir)).filter((f) => f.endsWith('.js')).map((f) => path.join(ROOT, dir, f));

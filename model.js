@@ -130,12 +130,17 @@
     return { ARTICLES, SECTIONS, ARTICLES_EN };
   }
 
+  // 和 markup.js 的 YT_RE 一樣（server/test.js 會比對）
+  const YT_RE = /^(?:https?:\/\/)?(?:(?:www\.|m\.|music\.)?youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i;
+
   // 檢查一篇內文：找不到的媒體編號、連到不存在頁面的連結、本頁找不到的 #h- 錨點
   function checkBody(body, id, pages, MEDIA) {
     const out = [];
     body = String(body || '');
     const media = [...new Set([...body.matchAll(/\[(?:i|v|a|3d)\s+(\d+)/g)].map((m) => m[1]).filter((n) => !MEDIA[n]))];
     if (media.length) out.push(`找不到媒體編號 ${media.join('、')}`);
+    const yt = [...body.matchAll(/\[yt\s+([^\s\]]+)/g)].map((m) => m[1]).filter((u) => !YT_RE.test(u));
+    if (yt.length) out.push(`看不懂這些 YouTube 網址：${yt.join('、')}`);
     const ids = [...new Set([...body.matchAll(/\]\(#([\w-]+)\)/g)].map((m) => m[1]))];
     const links = ids.filter((k) => (k.startsWith('h-') ? !body.includes(`{#${k}}`) : !(k === 'home' || k === 'trial' || k === id || pages[k])));
     if (links.length) out.push(`這些連結找不到目標：${links.map((k) => `#${k}`).join('、')}`);
@@ -151,6 +156,7 @@
     const out = [];
     String(body || '').replace(/\r/g, '').split('\n').forEach((l, line) => {
       for (const m of l.matchAll(/\[(?:i|v|a|3d)\s+(\d+)[^\]]*\]/g)) if (!MEDIA[m[1]]) out.push({ msg: `找不到媒體編號 ${m[1]}`, line, needle: m[0] });
+      for (const m of l.matchAll(/\[yt\s+([^\s\]]+)[^\]]*\]/g)) if (!YT_RE.test(m[1])) out.push({ msg: `看不懂這個 YouTube 網址：${m[1]}`, line, needle: m[0] });
       for (const m of l.matchAll(/\]\(#([\w-]+)\)/g)) {
         const k = m[1];
         const missing = k.startsWith('h-') ? !String(body).includes(`{#${k}}`) : !(k === 'home' || k === 'trial' || k === id || pages[k]);

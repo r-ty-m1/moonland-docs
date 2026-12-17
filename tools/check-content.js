@@ -121,7 +121,7 @@ async function pool(items, n, fn) {
     const enLines = [['Title', en.t, false], ['Desc', en.d, false], ...lines(en.body).map((l, i) => [`EN 第 ${i + 1} 行`, l, q[i]])];
     for (const [where, l, quoted] of enLines) for (const r of EN_RULES) if (l && r.re.test(l) && !(r.skip && r.skip(l, id, quoted))) add(r.level, id, where, r.msg, l);
     // 中英文的圖片要一樣（英文版少了圖，通常是翻譯時漏掉）
-    const nums = (s) => new Set([...String(s || '').matchAll(/\[(?:i|v|a|3d)\s+(\d+)/g)].map((m) => m[1]));
+    const nums = (s) => new Set([...String(s || '').matchAll(/\[(?:i|v|a|3d)\s+(\d+)/g)].map((m) => m[1]).concat([...String(s || '').matchAll(/\[yt\s+([^\s\]]+)/g)].map((m) => m[1])));
     const zhN = nums(a.body), enN = nums(en.body);
     const miss = [...zhN].filter((n) => !enN.has(n));
     if (miss.length) add('warn', id, '英文', `英文版少了這些媒體：${miss.join('、')}（中文改過、英文還沒跟上？）`);

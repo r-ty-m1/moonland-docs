@@ -636,6 +636,7 @@ function cheatSheet() {
     [':::tip 標題 … :::', '綠色提示框；:::warn 是黃色注意框'],
     ['> 提示詞', '可以一鍵複製的提示詞框'],
     ['[i 編號 說明]', '圖片；v 是影片、a 是音訊、3d 是 3D 模型（.glb）'],
+    ['[yt 網址 說明]', 'YouTube 影片；讀者點縮圖就在文章裡播放'],
     [':::row … ||| … :::', '並排，用 ||| 分欄'],
     [':::compare … :::', '前後比較；兩行 [i 編號 標籤]，?? 開頭是可展開的提示詞'],
   ];
@@ -1063,6 +1064,12 @@ imgForm.elements.num.addEventListener('input', () => {
     : isAudioNum(n) ? `<audio src="${mediaUrl(n)}" controls preload="metadata"></audio>`
     : MEDIA[n] && /\.(webp|png|jpe?g|gif)$|^data:/.test(MEDIA[n][0]) ? `<img src="${mediaUrl(n)}" alt="">` : MEDIA[n] ? '' : n ? '<p class="ed-hint">找不到這個編號的檔案。</p>' : '';
 });
+imgForm.elements.yt.addEventListener('input', () => {
+  const v = imgForm.elements.yt.value.trim();
+  const y = ytOf(v);
+  imgForm.querySelector('.ed-err').textContent = '';
+  document.getElementById('imgThumb').innerHTML = y ? `<img src="https://i.ytimg.com/vi/${y.id}/hqdefault.jpg" alt="影片縮圖">` : v ? '<p class="ed-hint">看不懂這個網址，請貼上單一影片的 YouTube 網址。</p>' : '';
+});
 function videoRatio(file) {
   return new Promise((ok, fail) => {
     const v = document.createElement('video');
@@ -1129,8 +1136,13 @@ imgForm.addEventListener('submit', async (e) => {
   const f = imgForm;
   const err = f.querySelector('.ed-err');
   let n;
-  let k = 'i';   // 文章裡的語法：i 圖片、v 影片、a 音訊、3d 模型
-  if (f.elements.kind.value === 'upload' && pendingVid) {
+  let k = 'i';   // 文章裡的語法：i 圖片、v 影片、a 音訊、3d 模型、yt YouTube
+  if (f.elements.kind.value === 'yt') {
+    const y = ytOf(f.elements.yt.value);
+    if (!y) { e.preventDefault(); err.textContent = '請貼上單一影片的 YouTube 網址（播放清單和頻道的網址不行）。'; return; }
+    n = y.url;
+    k = 'yt';
+  } else if (f.elements.kind.value === 'upload' && pendingVid) {
     e.preventDefault();
     err.textContent = '影片上傳中… 0%';
     try { n = await uploadVideo(pendingVid, (p) => { err.textContent = `影片上傳中… ${p}%`; }); } catch (x) { err.textContent = `${x.message}，請再試一次。`; return; }
@@ -1468,6 +1480,7 @@ function viewHelp() {
       <li><b>插入圖片、影片或音訊</b>：工具列「圖片」→ 從電腦上傳，或「從圖庫挑選」網站上已經有的檔案。</li>
       <li>上傳的圖會自動縮小、轉成網頁用的格式，並自動取好檔名、給一個編號，<b>不用自己改檔名</b>${LIVE ? '' : '（正式版）'}。</li>
       <li>影片只接受 MP4，90 MB 以內（正式版）；太大請先壓縮或剪短。上傳時畫面會顯示進度，傳完才能插入。</li>
+      <li><b>YouTube 影片</b>：工具列「圖片」→「YouTube 影片」，貼上影片網址（一般影片、Shorts、直播回放都可以；網址帶時間 <code>t=90</code> 就從那裡開始播）。影片要設成「公開」或「不公開」，而且允許嵌入。文章裡寫成 <code>[yt 網址 說明]</code>。</li>
       <li>音訊只接受 MP3，20 MB 以內（正式版）；其他格式（WAV、M4A…）請先轉成 MP3。</li>
       <li>截圖請盡量只截需要的部分，讀者在手機上才看得清楚；不要放有個人資料、密碼或公司機密的畫面。</li>
       <li>「圖片說明」會顯示在圖片下方，也能讓圖庫搜尋得到。</li>
@@ -2748,7 +2761,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#preview a')) e.preventDefault();
   // 點預覽的某一段：左邊語法跳到那一行（前後比較的拖曳、播放影片時不跳）
   const ln = e.target.closest('#preview [data-ln]');
-  if (ln && !e.target.closest('.cmp-view, video, audio, .copy, .m3d-load')) jumpToLine(+ln.dataset.ln);
+  if (ln && !e.target.closest('.cmp-view, video, audio, .copy, .m3d-load, .yt-load')) jumpToLine(+ln.dataset.ln);
 });
 
 function logSearch(v) {

@@ -395,7 +395,7 @@ ${rev ? `- 內容版本：${rev}（打包時間看 git 紀錄）` : '- 打包時
 ## 給工程師
 
 - 純靜態網站：根目錄的 \`index.html\` 就是首頁，沒有伺服器程式、不需要建置。網址用 \`#文章代號\` 切換頁面，不需要設定改寫規則。
-- 不會連到公司內部的任何網址。對外連線只有：Google Fonts（字型）、Google Apps Script（意見回饋、「有幫助嗎」投票、訪客問卷，網址在 \`config.js\`）。
+- 不會連到公司內部的任何網址。對外連線只有：Google Fonts（字型）、Google Apps Script（意見回饋、「有幫助嗎」投票、訪客問卷，網址在 \`config.js\`）、YouTube（有放 YouTube 影片的文章：縮圖 \`i.ytimg.com\`，點了才載入 \`www.youtube.com\` 播放器）。
 - 不記閱讀流量。
 - 快取：\`index.html\`、\`content.js\` 建議每次都確認有沒有更新（例如 \`Cache-Control: no-cache\`）；css／js 網址帶內容雜湊，\`assets/media/\` 的檔名不會重複使用，都可以長時間快取。
 `);

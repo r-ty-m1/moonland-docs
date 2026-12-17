@@ -773,6 +773,17 @@ dialog.search::backdrop { background: var(--overlay); }
 .fig.model3d .m3d-s { font-size: 0.8125rem; color: var(--muted); }
 .fig.model3d model-viewer { height: auto; --poster-color: transparent; }
 .fig.model3d.failed::after { content: "3D 模型暫時無法載入"; display: block; font-size: 0.8125rem; color: var(--warn-ink); margin-top: 6px; }
+/* YouTube：播放前是縮圖按鈕，點了換成 iframe；Shorts 是直式 */
+.fig.yt .yt-load, .fig.yt iframe { display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: #000; }
+.fig.yt.short .yt-load, .fig.yt.short iframe { aspect-ratio: 9 / 16; max-width: 320px; }
+.fig.yt .yt-load { position: relative; overflow: hidden; cursor: pointer; }
+.fig.yt .yt-load img { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; max-width: none !important; object-fit: cover; border: 0; border-radius: 0; cursor: pointer; background: none; }
+.fig.yt .yt-play { position: absolute; top: 50%; left: 50%; width: 68px; height: 48px; transform: translate(-50%, -50%); border-radius: 14px; background: rgba(0, 0, 0, .72); transition: background .15s; }
+.fig.yt .yt-play::before { content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-40%, -50%); border-style: solid; border-width: 11px 0 11px 19px; border-color: transparent transparent transparent #fff; }
+.fig.yt .yt-load:hover .yt-play, .fig.yt .yt-load:focus-visible .yt-play { background: #f00; }
+.fig.yt .yt-sep { margin: 0 .5em; }
+.fig.yt.failed img { display: none; }
+.fig.yt.failed::after { content: none; }
 .fig.embed iframe { display: block; width: 100%; aspect-ratio: 3 / 4.6; border: 1px solid var(--line); border-radius: 12px; background: var(--shot); }
 .fig.failed img { min-height: 120px; opacity: .25; }
 .fig.failed::after { content: "圖片暫時無法載入"; display: block; font-size: 0.8125rem; color: var(--warn-ink); margin-top: 6px; }

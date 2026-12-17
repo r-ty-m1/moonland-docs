@@ -68,7 +68,9 @@
     <fieldset class="ed-f ed-radios"><legend>來源</legend>
       <label><input type="radio" name="kind" value="upload" checked> 從電腦上傳</label>
       <label><input type="radio" name="kind" value="old"> 網站上已經有的檔案（從圖庫挑選或輸入編號）</label>
+      <label><input type="radio" name="kind" value="yt"> YouTube 影片（貼上網址）</label>
     </fieldset>
+    <label class="ed-f" data-kind="yt" hidden><span>YouTube 網址<small>影片要設成「公開」或「不公開」，「私人」的影片讀者看不到</small></span><input name="yt" type="text" inputmode="url" autocomplete="off" maxlength="500" placeholder="https://www.youtube.com/watch?v=…"></label>
     <label class="ed-f" data-kind="upload"><span>選擇圖片、影片或音訊<small>影片限 MP4、90 MB 以內；音訊限 MP3、20 MB 以內</small></span><input name="file" type="file" accept="image/*,video/mp4,audio/mpeg,.mp3"></label>
     <label class="ed-f" data-kind="old" hidden><span>編號</span><input name="num" inputmode="numeric" pattern="\d+" maxlength="5"></label>
     <button type="button" class="ed-btn ed-pick" data-kind="old" data-pick-for="num" hidden>從圖庫挑選</button>

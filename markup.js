@@ -120,7 +120,7 @@ function inline(s) {
   return h;
 }
 
-const isStarter = (t) => /^(:::|#{2,4}\s|>|\||\[(i|v|a|3d|embed)\s|- |\d+\.\s|---$|@ |\?\? |\|\|\|$)/.test(t);
+const isStarter = (t) => /^(:::|#{2,4}\s|>|\||\[(i|v|a|3d|yt|embed)\s|- |\d+\.\s|---$|@ |\?\? |\|\|\|$)/.test(t);
 
 // 編輯後台的預覽：每個區塊加上 data-ln（來自內文第幾行，從 0 算），點預覽就能跳到那一行的語法
 // 說明中心不開，畫面完全不變（renderMarkup 的第二個參數）
@@ -142,6 +142,19 @@ function splitAt(lines, test) {
   return parts;
 }
 
+// YouTube 網址 → { id, short（直式 Shorts）, start（從第幾秒開始）, url（整理過的網址） }；看不懂的回傳 null
+// model.js 的存檔檢查也有同一條規則，兩邊要一樣（server/test.js 會比對）
+const YT_RE = /^(?:https?:\/\/)?(?:(?:www\.|m\.|music\.)?youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i;
+function ytOf(src) {
+  const s = String(src || '').trim();
+  const m = s.match(YT_RE);
+  if (!m) return null;
+  const short = /\/shorts\//i.test(m[0]);
+  const t = s.match(/[?&#](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?(?![\w])/);
+  const start = t ? (+t[1] || 0) * 3600 + (+t[2] || 0) * 60 + (+t[3] || 0) : 0;
+  return { id: m[1], short, start, url: `${short ? 'https://www.youtube.com/shorts/' : 'https://youtu.be/'}${m[1]}${start ? `?t=${start}` : ''}` };
+}
+
 let headingCount = 0;
 function media(t) {
   let m = t.match(/^\[(i|v|a|3d)\s+(\d+)(?:\s+(.+))?\]$/);
@@ -157,6 +170,14 @@ function media(t) {
     if (k === '3d') return `<figure class="fig model3d"><button type="button" class="m3d-load" data-src="${url}" data-alt="${esc(plainText(cap || ''))}" style="aspect-ratio:${ar || 1}">${ic('cube', 'ic m3d-ic')}<span class="m3d-t">${T('點一下載入 3D 模型')}</span><span class="m3d-s">${T('載入後可以拖曳旋轉、雙指縮放')}</span></button>${capHtml}</figure>`;
     if (k === 'v') return `<figure class="fig"><video src="${url}" controls preload="metadata" playsinline${box}></video>${capHtml}</figure>`;
     return `<figure class="fig audio"><audio src="${url}" controls preload="none"></audio>${capHtml}</figure>`;
+  }
+  // YouTube 影片（2026-12-17）：先放縮圖和播放鈕，點了才載入 YouTube 播放器
+  m = t.match(/^\[yt\s+(\S+?)(?:\s+(.+))?\]$/);
+  if (m) {
+    const y = ytOf(m[1]);
+    if (!y) return `<div class="media-missing">${T('看不懂這個 YouTube 網址')}</div>`;
+    const name = plainText(m[2] || '').trim();
+    return `<figure class="fig yt${y.short ? ' short' : ''}"><button type="button" class="yt-load" data-yt="${y.id}" data-start="${y.start}" data-name="${esc(name)}" aria-label="${esc(name ? T('播放影片：{t}', { t: name }) : T('播放 YouTube 影片'))}"><img src="https://i.ytimg.com/vi/${y.id}/hqdefault.jpg" alt="" loading="lazy" decoding="async"><span class="yt-play" aria-hidden="true"></span></button><figcaption>${m[2] ? `${inline(m[2])}<span class="yt-sep">·</span>` : ''}<a href="${esc(y.url)}" target="_blank" rel="noopener">${T('在 YouTube 觀看')}</a></figcaption></figure>`;
   }
   m = t.match(/^\[embed\s+(\S+)(?:\s+(.+))?\]$/);
   if (m) return `<figure class="fig embed"><iframe src="${esc(m[1])}" loading="lazy" title="${esc(m[2] || T('前後比較'))}"></iframe>${m[2] ? `<figcaption>${inline(m[2])}</figcaption>` : ''}</figure>`;
@@ -273,7 +294,7 @@ function blocks(lines, off = 0) {
       out += markLn(`<div class="tbl"><table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c, i) => `<td data-label="${esc(plainText(head[i] || ''))}">${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`, at);
       continue;
     }
-    if (/^\[(i|v|a|3d|embed)\s/.test(t)) { out += markLn(media(t), at); i++; continue; }
+    if (/^\[(i|v|a|3d|yt|embed)\s/.test(t)) { out += markLn(media(t), at); i++; continue; }
     if (t.startsWith('- ')) {
       const items = [];
       while (i < lines.length && lines[i].trim().startsWith('- ')) { items.push(lines[i].trim().slice(2)); i++; }
@@ -300,7 +321,7 @@ const renderMarkup = (src, opt) => {
   try { return blocks(String(src).replace(/\r/g, '').split('\n')); } finally { MARK_LINES = false; }
 };
 const plainText = (src) => String(src)
-  .replace(/\[(i|v|a|3d|embed)\s[^\]]*\]/g, ' ')
+  .replace(/\[(i|v|a|3d|yt|embed)\s[^\]]*\]/g, ' ')
   .replace(/\[((?:[^\[\]]|\[[^\]]*\])+)\]\([^)]+\)/g, '$1')
   .replace(/\{\{([^{}]{1,10})\}\}/g, ' $1 ')
   .replace(/<br\s*\/?>/gi, ' ')
@@ -358,6 +379,19 @@ function loadModelViewer() {
   }
   return modelViewerReady;
 }
+// YouTube：點縮圖才換成播放器。用 www.youtube.com：公司網路會擋 youtube-nocookie.com（2026-12-17 實測）
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest && e.target.closest('.yt-load');
+  if (!btn) return;
+  const f = document.createElement('iframe');
+  f.src = `https://www.youtube.com/embed/${btn.dataset.yt}?autoplay=1&rel=0&playsinline=1${+btn.dataset.start ? `&start=${btn.dataset.start}` : ''}`;
+  f.title = btn.dataset.name || T('YouTube 影片');
+  f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+  f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin';   // YouTube 要看得到來源網站，否則會顯示錯誤 153
+  btn.replaceWith(f);
+  f.focus();
+});
 document.addEventListener('click', async (e) => {
   const btn = e.target.closest && e.target.closest('.m3d-load');
   if (!btn || btn.disabled) return;

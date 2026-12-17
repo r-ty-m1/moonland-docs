@@ -89,4 +89,5 @@ moonland.ai（AI 生成平台）的使用手冊網站，由 Notion 手冊改寫�
 - 多圖編輯的張數上限，Notion 原稿有 3 張和 9 張兩種說法，網站目前寫 9 張，待使用者確認。
 - 手機上看截圖裡的介面文字會很小，只能點圖放大；若要改善，需要重新截放大局部的圖。
 - **3D 模型**（2026-11-06）：文章寫 `[3d 編號]`（.glb），`markup.js` 先放按鈕，點了才載入 `assets/vendor/model-viewer.min.js`（Google model-viewer 4.4.0，放在網站裡、不從外部載入）。編輯後台還不能上傳 3D 檔。使用者會提供 Pixal3D 的 GLB 範例，放進「點數 3D 模型」。
+- **YouTube 影片**（2026-12-17）：文章寫 `[yt 網址 說明]`，`markup.js` 先放縮圖，點了才換成播放器。用 `www.youtube.com`，不用 `youtube-nocookie.com`：公司網路會擋（proxy 回 403）。
 - 搜尋引擎（2026-11-18 使用者決定）：正式網站可收錄；`index.html` 只在 `*.github.io`（預覽版）用 JS 加 `noindex`；`edit.html`、`admin.html` 一律 `noindex`。
