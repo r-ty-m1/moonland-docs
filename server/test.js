@@ -108,15 +108,29 @@ assert.match(fs.readFileSync(path.join(ROOT, 'script.js'), 'utf8'), /if \(VIEWS\
       getRange: (r, c, nr = 1, nc = 1) => {
         const cells = () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => { const v = (g[r - 1 + i] || [])[c - 1 + j]; return v == null ? '' : v; }));
         const put = (vals) => vals.forEach((row, i) => row.forEach((v, j) => { (g[r - 1 + i] = g[r - 1 + i] || [])[c - 1 + j] = v; }));
-        return { getValue: () => cells()[0][0], getValues: cells, setValue: (v) => put([[v]]), setValues: put, clearContent: () => put(cells().map((row) => row.map(() => ''))) };
+        return { getValue: () => cells()[0][0], getValues: cells, setValue: (v) => put([[v]]), setValues: put, ...Object.fromEntries(['setNumberFormat', 'setFontWeight', 'setBackground', 'setFontColor', 'setWrap', 'setDataValidation', 'insertCheckboxes', 'activate'].map((k) => [k, function () { return this; }])), clearContent: () => put(cells().map((row) => row.map(() => ''))) };
       },
+      setColumnWidth() {}, setFrozenRows() {}, images: [],
+      getImages: () => sh.images,
+      insertImage: () => { const im = { setWidth: () => im, setHeight: () => im, assignScript: (f) => { im.f = f; return im; }, getScript: () => im.f }; sh.images.push(im); return im; },
+      appendRow: (row) => sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]),
     };
     return sh;
   }
   const sheet = fakeSheet('體驗1125_測試');
-  const ss = { getSheets: () => [sheet], toast() {} };
+  const tabs = [sheet];
+  const ss = {
+    getSheets: () => tabs.slice(), toast() {}, getSheetByName: (n) => tabs.find((s) => s.name === n) || null,
+    insertSheet: (n, i) => { const s = fakeSheet(n); s.getParent = () => ss; tabs.splice(i == null ? tabs.length : i, 0, s); return s; },
+    deleteSheet: (s) => tabs.splice(tabs.indexOf(s), 1),
+  };
   const gs = {
-    SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {} },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {}, newDataValidation: () => new Proxy({}, { get: (t, k, p) => () => p }) },
+    Session: { getScriptTimeZone: () => 'Asia/Taipei' },
+    Utilities: {
+      formatDate: (d, tz, f) => { const p = (n) => String(n).padStart(2, '0'); return f.replace('yyyy', d.getFullYear()).replace('MM', p(d.getMonth() + 1)).replace('dd', p(d.getDate())).replace('HH', p(d.getHours())).replace('mm', p(d.getMinutes())); },
+      base64Decode: (s) => Buffer.from(s, 'base64'), newBlob: (b) => b,
+    },
     LockService: { getScriptLock: () => ({ tryLock: () => true, waitLock() {}, releaseLock() {} }) },
     CacheService: { getScriptCache: () => { const m = {}; return { get: (k) => m[k], put: (k, v) => { m[k] = v; } }; } },
     ContentService: { createTextOutput: (t) => ({ setMimeType: () => t }), MimeType: { JSON: 'json' } },
@@ -186,6 +200,100 @@ assert.match(fs.readFileSync(path.join(ROOT, 'script.js'), 'utf8'), /if \(VIEWS\
     assert.deepEqual(articleChanges(prev, { b: { t: 'B', body: 'y2' }, c: { t: 'C', body: 'z' } }, { a: { t: 'A', body: 'x' }, b: { t: 'B', body: 'y' } }),
       { zhNew: [['c', 'C']], zhUpd: [['b', 'B']], zhDel: [['a', 'A']], enNew: [['b', 'B']], enUpd: [] }, '推送紀錄：新增、更新、移除');
     assert.deepEqual(articleChanges(null, { a: { t: 'A' } }, {}), { zhNew: [], zhUpd: [], zhDel: [], enNew: [], enUpd: [] }, '推送紀錄：沒有上一次推送就不列');
+  }
+  // Google 表單 → 梯次（2026-12-16）：題目順序不拘，起訖可以拆題或寫在同一題
+  {
+    const t = (d) => (d ? new Date(d.getTime() + 8 * 3600000).toISOString().slice(0, 16) : null);
+    const day = D('2026-12-16T10:00:00+08:00');
+    const times = (heads, vals) => { const f = gs.readForm(['電子郵件地址', '申請單位', '申請組數', '點數方案', ...heads], ['a@b.tw', '神奕', '30組', '5,000點／日', ...vals], day); return [t(f.start), t(f.end), t(f.courseStart), t(f.courseEnd), f.note]; };
+    const want = ['2026-12-20T00:00', '2026-12-22T23:59', '2026-12-20T09:00', '2026-12-20T17:00', ''];
+    assert.deepEqual(times(['使用起訖時間', '課程起訖時間'], ['2026/12/20～2026/12/22', '2026/12/20 09:00-17:00']), want, '表單：一題寫起訖');
+    assert.deepEqual(times(['使用起訖時間', '課程起訖時間'], ['12/20-12/22', '115年12月20日（日）上午9點～下午5:00']), want, '表單：沒寫年份、民國年、上午下午');
+    assert.deepEqual(times(['課程開始時間', '課程結束時間', '使用開始日期', '使用結束日期'], [D('2026-12-20T09:00:00+08:00'), D('2026-12-20T17:00:00+08:00'), D('2026-12-20T00:00:00+08:00'), D('2026-12-22T00:00:00+08:00')]), want, '表單：日期題拆成開始、結束');
+    assert.deepEqual(times(['使用起訖時間（起）', '使用起訖時間（迄）', '課程日期', '課程開始時間', '課程結束時間'], [D('2026-12-20T00:00:00+08:00'), D('2026-12-22T00:00:00+08:00'), D('2026-12-20T00:00:00+08:00'), D('1899-12-30T09:00:00+08:00'), D('1899-12-30T17:00:00+08:00')]), want, '表單：日期和時間分開問');
+    // 使用者表單的四題
+    assert.deepEqual(times(['體驗帳號使用開始日期', '體驗帳號使用結束日期', '課程開始時間', '課程結束時間'], [D('2026-12-20T00:00:00+08:00'), D('2026-12-22T00:00:00+08:00'), D('2026-12-20T09:00:00+08:00'), D('2026-12-20T17:00:00+08:00')]), want, '表單：使用日期、課程時間四題');
+    assert.equal(gs.readForm(['申請單位', '課程對象', '課程開始時間'], ['神奕', '大學生', day], day).unit, '神奕_大學生', '表單：單位＝申請單位_課程對象');
+    // 2026-12-16 題目「課程對象」改名為「授課/使用單位」：不管排在申請單位前面或後面都要認得
+    for (const q of ['授課/使用單位', '授課／使用單位', '授課 / 使用單位（必填）']) {
+      assert.equal(gs.readForm(['申請單位', q, '課程開始時間'], ['神奕', '台大', day], day).unit, '神奕_台大', '表單：' + q);
+      assert.equal(gs.readForm([q, '申請單位', '課程開始時間'], ['台大', '神奕', day], day).unit, '神奕_台大', '表單：順序相反 ' + q);
+    }
+    assert.equal(gs.readForm(['電子郵件地址', '申請單位', '課程開始時間'], ['a@b.com.tw', '神奕', day], day).email, 'a@b.com.tw', '表單：收集到的信箱');
+    assert.match(gs.readForm(['申請單位', '課程開始時間'], ['神奕', day], day).note, /沒有申請人信箱/);
+    assert.equal(times(['使用起訖時間', '課程起訖時間'], ['1/5-1/7', '1/5'])[0], '2027-01-05T00:00', '表單：十二月申請一月的課是明年');
+    assert.match(times(['使用起訖時間', '課程起訖時間'], ['2026/12/20-2026/12/22', '再跟您確認'])[4], /課程時間看不完整/, '表單：看不懂的要提醒');
+    assert.deepEqual(['5,000', '標準方案 10,000 點', '1萬點', 3000, '進階方案'].map((x) => gs.toPoints(x)), ['5,000', '10,000', '10,000', '3,000', ''], '表單：點數方案');
+    assert.equal(gs.readForm(['時間戳記', '意見'], [day, '很好'], day), null, '別的表單不能建立梯次');
+
+    const form = ss.insertSheet('表單回覆 1');
+    form.getRange(1, 1, 2, 7).setValues([['時間戳記', '申請單位', '課程對象', '組數', '點數方案', '使用起訖時間', '課程起訖時間'],
+      [day, '=神奕', '大學生', '2 組', '每日 5,000 點', '2026/12/20-2026/12/22', '2026/12/20 09:00-17:00']]);
+    gs.onFormResponse({ range: { getSheet: () => form, getRow: () => 2 } });
+    const made = tabs[0], code = made.getRange(2, 2).getValue();
+    assert.equal(made.getName(), "體驗1220_'=神奕_大學生", '表單：要建立梯次分頁');
+    assert.equal(made.getRange(1, 2).getValue(), "'=神奕_大學生", '表單：= 開頭的文字不能變成公式');
+    assert.deepEqual(made.getRange(1, 5, 2, 1).getValues().map((r) => r[0]), ['大學生', 2]);
+    assert.equal(form.getRange(2, 8).getValue(), code, '表單：回覆那一列要記課程代號');
+    const n = tabs.length;
+    gs.onFormResponse({ range: { getSheet: () => form, getRow: () => 2 } });
+    assert.equal(tabs.length, n, '同一筆回覆不能重複建立');
+    // 帳號手動貼上後，照課程時間發放
+    made.getRange(9, 1).setValue('SY1220-AAAA1111 SY1220-BBBB2222');
+    gs.tidy(made); gs.updateStatus(made);
+    assert.match(made.getRange(7, 2).getValue(), /^共 2 組，/);
+    const at = (s, v) => gs.claim(code, v, D(`2026-12-${s}:00+08:00`));
+    assert.equal(at('20T08:59', 'vid-1').start, D('2026-12-20T09:00:00+08:00').toISOString(), '課程開始前不能領');
+    const got = at('20T10:00', 'vid-1');
+    assert.equal(got.account, 'SY1220-AAAA1111');
+    assert.equal(got.end, D('2026-12-22T23:59:59+08:00').toISOString(), '帳號卡片寫的是使用期間');
+    assert.deepEqual({ ...at('20T17:01', 'vid-2') }, { error: 'ended', end: D('2026-12-20T17:00:00+08:00').toISOString() }, '課程結束後不能領');
+    assert.equal(at('21T10:00', 'vid-1').account, got.account, '領過的人在使用期間內還看得到帳號');
+    assert.equal(at('23T00:00', 'vid-1').error, 'ended', '使用期間過了就看不到');
+    // 寄課程代號（2026-12-16）：檢查 → 確認 → 寄出
+    {
+      const asks = [], sent = [];
+      let answer = 'YES';
+      gs.MailApp = { sendEmail: (m) => sent.push(m) };
+      gs.SpreadsheetApp.getUi = () => ({ ButtonSet: { OK: 'OK', YES_NO: 'YES_NO' }, Button: { YES: 'YES' }, alert: (title, text, set) => { asks.push([title, text]); return set === 'YES_NO' ? answer : 'OK'; } });
+      gs.SpreadsheetApp.getActiveSheet = () => made;
+      assert.equal(made.images.length, 1, '梯次分頁要有「寄出課程代號」按鈕');
+      const set = (row, v) => made.getRange(row, 5).setValue(v);
+      const far = (d) => D(`2099-12-${d}:00+08:00`);
+      made.getRange(4, 2, 2, 1).setValues([[far('20T00:00')], [far('22T23:59')]]); set(3, far('20T09:00')); set(4, far('20T17:00'));
+      gs.sendCourseMail();
+      assert.match(asks.pop()[1], /還沒有申請人信箱/); assert.equal(sent.length, 0, '沒有信箱不能寄');
+      set(6, '不是信箱'); gs.sendCourseMail();
+      assert.match(asks.pop()[1], /格式不對/);
+      set(6, 'a@b.tw'); answer = 'NO'; gs.sendCourseMail();
+      assert.match(asks.pop()[1], /寄給：a@b\.tw/); assert.equal(sent.length, 0, '按「否」不能寄');
+      answer = 'YES'; set(1, '<b>台大</b>'); made.getRange(1, 2).setValue('神奕_<b>台大</b>'); gs.sendCourseMail();
+      assert.equal(sent.length, 1); asks.length = 0;
+      const m = sent[0];
+      assert.equal(m.to, 'a@b.tw');
+      for (const x of [code, '2 組', '5,000 點', '2099/12/20 09:00 ～ 2099/12/20 17:00', '2099/12/20 00:00 ～ 2099/12/22 23:59', `?course=${code}`, '一次性體驗帳號登入']) { assert.ok(m.body.includes(x) && m.htmlBody.includes(x), '信裡要有：' + x); }
+      assert.ok(!/SY1220-/.test(m.body + m.htmlBody), '信裡不能有帳號');
+      assert.ok(!m.htmlBody.includes('<b>台大') && !m.body.includes('講師'), '單位要跳脫成文字');
+      assert.match(made.getRange(7, 5).getValue(), /寄給 a@b\.tw$/);
+      answer = 'NO'; gs.sendCourseMail();
+      assert.match(asks.pop()[1], /已經寄過了/, '寄過再按要提醒');
+      made.getRange(9, 1, 2, 1).setValues([[''], ['']]); gs.sendCourseMail();
+      assert.match(asks.pop()[1], /還沒有帳號/);
+      made.getRange(4, 2, 2, 1).setValues([[D('2026-01-01T00:00:00+08:00')], [D('2026-01-02T00:00:00+08:00')]]); set(3, ''); set(4, ''); gs.sendCourseMail();
+      assert.match(asks.pop()[1], /課程已經結束/);
+      assert.equal(sent.length, 1); assert.equal(made.images.length, 1, '按鈕不能重複加');
+      gs.SpreadsheetApp.getUi = () => { throw new Error('網頁不能用'); };
+      assert.throws(() => gs.sendCourseMail(), '領取頁的人不能寄信');
+      if (process.env.MAIL_OUT) fs.writeFileSync(process.env.MAIL_OUT, '<meta charset="utf-8">' + m.htmlBody);
+      assert.ok(fs.readFileSync(path.join(ROOT, 'config.js'), 'utf8').includes(gs.CLAIM_URL), 'CLAIM_URL 要和 config.js 的 trialScriptUrl 一樣');
+    }
+    // 分頁自動刪除後，舊代號仍然說課程已結束
+    ss.deleteSheet(made);
+    const log = gs.logSheet();
+    log.appendRow([day, 'x', '神奕', code, 5000, D('2026-12-20T09:00:00+08:00'), D('2026-12-20T17:00:00+08:00'), 2, 1]);
+    assert.equal(at('24T10:00', 'vid-9').end, D('2026-12-20T17:00:00+08:00').toISOString(), '分頁刪掉後也要說課程已結束');
+    assert.equal(gs.claim('XXXXXX', 'vid-d', now).error, 'notfound');
+    ss.deleteSheet(log); ss.deleteSheet(form);
   }
   // 狀態列（第 7 列）時間到了不會自己變：打開試算表、每小時都要能整批更新（2026-12-01）
   sheet.getRange(6, 2).setValue(false);

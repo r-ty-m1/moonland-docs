@@ -147,7 +147,7 @@ var IC = {
 function ic(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + IC[n] + '"/></svg>'; }
 var ERR = {
   notfound: '找不到這個課程代號，請確認有沒有打錯。', paused: '這個課程目前暫停發放，請洽講師。',
-  ended: '這個課程的體驗帳號已經結束發放。', empty: '這個課程的帳號已經發完了，請洽講師。',
+  ended: '這個課程已結束，無法領取帳號。', empty: '這個課程的帳號已經發完了，請洽講師。',
   busy: '嘗試太多次了，請過幾分鐘再試。', bad: '送出的資料不正確，請重新整理頁面再試一次。', server: '體驗帳號系統出了問題，請洽講師。'
 };
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -313,6 +313,11 @@ document.getElementById('f').addEventListener('submit', function (e) {
     if (r && r.error === 'notyet') {
       var d = new Date(r.start);
       err.textContent = isNaN(d) ? '這個課程還沒開始發放，請在上課時再試一次。' : '這個課程從 ' + (d.getMonth() + 1) + '/' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' 開始發放。';
+      return;
+    }
+    if (r && r.error === 'ended' && r.end && !isNaN(new Date(r.end))) {
+      err.className = 'err big';
+      err.textContent = '這個課程已在 ' + tm(r.end) + ' 結束，無法領取帳號。';
       return;
     }
     err.textContent = (ERR[r && r.error] || ERR.server) + (r && r.error === 'server' && r.detail ? '（' + r.detail + '）' : '');
