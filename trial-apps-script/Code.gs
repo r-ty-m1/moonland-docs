@@ -280,8 +280,11 @@ function sendCourseMail() {
   if (info.count && total < info.count) warn.push('帳號只有 ' + total + ' 組，申請的是 ' + info.count + ' 組');
   if (info.paused) warn.push('目前勾了「暫停發放」，收到代號也不能領取');
   if (info.note) warn.push('提醒欄還有：' + info.note);
-  var mail = courseMail(info, total);
+  var sig = mailSignature();
+  if (!sig) warn.push('沒有讀到寄件人的 Gmail 簽名，信的最後不會有簽名（Apps Script 要在「服務」加上 Gmail API，Gmail 也要設好簽名）');
+  var mail = courseMail(info, total, sig);
   var ask = '寄給：' + info.mail.text + '\n\n' + mail.facts.map(function (x) { return x[0] + '：' + x[1]; }).join('\n') +
+    (sig ? '\n\n信的最後會加上你的 Gmail 簽名。' : '') +
     (warn.length ? '\n\n請先確認：\n・' + warn.join('\n・') : '') + '\n\n確定要寄出嗎？';
   if (ui.alert('寄出課程代號', ask, ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
   try {
@@ -295,8 +298,30 @@ function sendCourseMail() {
   SpreadsheetApp.getActiveSpreadsheet().toast('已寄給 ' + info.mail.text + '。', '寄出課程代號', 8);
 }
 
-// 信件內容：課程代號、領取與使用期間、領取和登入的步驟。要改信的文字改這裡
-function courseMail(info, total) {
+// 寄件人的 Gmail 簽名（HTML），接在課程代號信的最後。MailApp 用帳號的主要地址寄，所以讀那個地址的簽名
+// （Gmail 有好幾個簽名時，是「新郵件」預設的那一個）。要在 Apps Script 左邊「服務」加上 Gmail API；
+// 沒加、沒設簽名或讀不到就回傳空字串，信照常寄，只是沒有簽名
+function mailSignature() {
+  try {
+    if (typeof Gmail === 'undefined') return '';
+    var list = Gmail.Users.Settings.SendAs.list('me').sendAs || [];
+    var main = list.filter(function (x) { return x.isPrimary; })[0] || list.filter(function (x) { return x.isDefault; })[0];
+    return String(main && main.signature || '').trim();
+  } catch (e) { console.error(e); return ''; }
+}
+
+// 簽名 HTML → 純文字版的信用的文字
+function htmlToText(html) {
+  return String(html)
+    .replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d)[^>]*>/gi, '\n')
+    .replace(/<a [^>]*href="(https?:[^"]+)"[^>]*>([^<]*)<\/a>/gi, function (m, url, label) { return label && label.indexOf(url) < 0 && url.indexOf(label) < 0 ? label + ' ' + url : (label || url); })
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+// 信件內容：課程代號、領取與使用期間、領取和登入的步驟。要改信的文字改這裡；sig 是寄件人的 Gmail 簽名（HTML，可以是空的）
+function courseMail(info, total, sig) {
   var page = CLAIM_URL + '?course=' + encodeURIComponent(info.course);
   var facts = [['課程代號', info.course]];
   if (info.unit) facts.push(['單位', info.unit]);
@@ -324,7 +349,8 @@ function courseMail(info, total) {
   var bye = '如有問題，請直接回覆這封信。';
   var text = [hello, '', facts.map(function (x) { return x[0] + '：' + x[1]; }).join('\n'), '',
     '【領取與登入方式】', steps.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n'), other, '',
-    '【注意事項】', notes.map(function (x) { return '・' + x; }).join('\n'), '', guide, '', bye].join('\n');
+    '【注意事項】', notes.map(function (x) { return '・' + x; }).join('\n'), '', guide, '', bye].join('\n') +
+    (sig ? '\n\n-- \n' + htmlToText(sig) : '');
   var h = function (x) {
     return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   };
@@ -339,7 +365,8 @@ function courseMail(info, total) {
     }).join('') + '</table>' +
     head('領取與登入方式') + list('ol', steps) + '<p>' + link(other) + '</p>' +
     head('注意事項') + list('ul', notes) +
-    '<p>' + link(guide) + '</p><p>' + h(bye) + '</p></div>';
+    '<p>' + link(guide) + '</p><p>' + h(bye) + '</p>' +
+    (sig ? '<div style="margin-top:24px">' + sig + '</div>' : '') + '</div>';
   return {
     subject: '【moonland.ai】體驗帳號課程代號 ' + info.course + (info.unit ? '（' + info.unit.replace(/\s+/g, ' ') + '）' : ''),
     text: text, html: html, facts: facts,

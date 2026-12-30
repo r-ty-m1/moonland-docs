@@ -268,20 +268,31 @@ assert.match(fs.readFileSync(path.join(ROOT, 'script.js'), 'utf8'), /if \(VIEWS\
       set(6, 'a@b.tw'); answer = 'NO'; gs.sendCourseMail();
       assert.match(asks.pop()[1], /寄給：a@b\.tw/); assert.equal(sent.length, 0, '按「否」不能寄');
       answer = 'YES'; set(1, '<b>台大</b>'); made.getRange(1, 2).setValue('神奕_<b>台大</b>'); gs.sendCourseMail();
-      assert.equal(sent.length, 1); asks.length = 0;
+      assert.equal(sent.length, 1);
+      assert.match(asks.pop()[1], /沒有讀到寄件人的 Gmail 簽名/, '沒有簽名也照寄，但要提醒'); asks.length = 0;
       const m = sent[0];
       assert.equal(m.to, 'a@b.tw');
       for (const x of [code, '2 組', '5,000 點', '2099/12/20 09:00 ～ 2099/12/20 17:00', '2099/12/20 00:00 ～ 2099/12/22 23:59', `?course=${code}`, '一次性體驗帳號登入']) { assert.ok(m.body.includes(x) && m.htmlBody.includes(x), '信裡要有：' + x); }
       assert.ok(!/SY1220-/.test(m.body + m.htmlBody), '信裡不能有帳號');
       assert.ok(!m.htmlBody.includes('<b>台大') && !m.body.includes('講師'), '單位要跳脫成文字');
       assert.match(made.getRange(7, 5).getValue(), /寄給 a@b\.tw$/);
+      // Gmail 簽名（2026-12-30）：讀主要地址的簽名，接在信的最後
+      gs.Gmail = { Users: { Settings: { SendAs: { list: () => ({ sendAs: [{ sendAsEmail: 'alias@x.tw', signature: '別的簽名' }, { sendAsEmail: 'support@moonland.ai', isPrimary: true, signature: '<div><b>moonland.ai 團隊</b><br><a href="https://moonland.ai">官網</a></div>' }] }) } } } };
+      gs.sendCourseMail();
+      assert.equal(sent.length, 2);
+      assert.match(asks.pop()[1], /會加上你的 Gmail 簽名/);
+      assert.ok(sent[1].htmlBody.includes('<b>moonland.ai 團隊</b>') && !sent[1].htmlBody.includes('別的簽名'), 'HTML 信要接上主要地址的簽名');
+      assert.ok(sent[1].body.endsWith('-- \nmoonland.ai 團隊\n官網 https://moonland.ai'), '純文字信也要有簽名：' + sent[1].body.slice(-60));
+      gs.Gmail = { Users: { Settings: { SendAs: { list: () => { throw new Error('沒有權限'); } } } } };
+      assert.equal(gs.mailSignature(), '', '讀不到簽名不能讓寄信失敗');
+      delete gs.Gmail;
       answer = 'NO'; gs.sendCourseMail();
       assert.match(asks.pop()[1], /已經寄過了/, '寄過再按要提醒');
       made.getRange(9, 1, 2, 1).setValues([[''], ['']]); gs.sendCourseMail();
       assert.match(asks.pop()[1], /還沒有帳號/);
       made.getRange(4, 2, 2, 1).setValues([[D('2026-01-01T00:00:00+08:00')], [D('2026-01-02T00:00:00+08:00')]]); set(3, ''); set(4, ''); gs.sendCourseMail();
       assert.match(asks.pop()[1], /課程已經結束/);
-      assert.equal(sent.length, 1); assert.equal(made.images.length, 1, '按鈕不能重複加');
+      assert.equal(sent.length, 2); assert.equal(made.images.length, 1, '按鈕不能重複加');
       gs.SpreadsheetApp.getUi = () => { throw new Error('網頁不能用'); };
       assert.throws(() => gs.sendCourseMail(), '領取頁的人不能寄信');
       if (process.env.MAIL_OUT) fs.writeFileSync(process.env.MAIL_OUT, '<meta charset="utf-8">' + m.htmlBody);
